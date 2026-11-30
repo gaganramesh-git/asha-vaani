@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ASHA Vaani: transcript capture</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header><div><h1>Transcript capture</h1><p>Records exactly what Chrome hears, as test data. Speak naturally and do not fix its mistakes.</p></div><a href="./">Back to the app</a></header>
+  <div class="talk">
+    <p><label>Speaker <select id="speaker"><option>me</option><option>teammate</option></select></label></p>
+    <p><label>Line ID <input id="line" value="T01"></label>
+       <label>Type <select id="type"><option>danger</option><option>normal</option><option>correction</option><option>question</option><option>off-topic</option></select></label></p>
+    <p><label>What you meant to say (Roman letters) <input id="said"></label></p>
+    <button id="mic" type="button"><span id="mic-label">Record this line</span></button>
+    <p id="status" class="partial" role="status"></p>
+    <p><label for="out">Captured lines (one JSON object per line)</label></p>
+    <textarea id="out" rows="14" style="width:100%"></textarea>
+    <p><button id="copy" type="button">Copy all</button></p>
+  </div>
+  <script type="module">
+    import { listen, support } from './speech.js';
+    const $ = id => document.getElementById(id);
+    let listener = null;
+    const { voice, note } = support();
+    $('status').textContent = note;
+    $('mic').disabled = !voice;
+    const browser = `${navigator.userAgent.match(/Chrome\/\d+/)?.[0] ?? 'other browser'} on ${navigator.platform}`;
+    $('mic').addEventListener('click', () => {
+      if (listener) return listener.stop();
+      $('mic').classList.add('on');
+      listener = listen({
+        onPartial: t => { $('status').textContent = t; },
+        onResult: (transcript, confidence) => {
+          const line = { id: $('line').value, speaker: $('speaker').value, browser, said: $('said').value, chrome_transcript: transcript, confidence: Number((confidence ?? 0).toFixed(2)), type: $('type').value };
+          $('out').value += `${JSON.stringify(line)}\n`;
+          $('status').textContent = `Heard: ${transcript}`;
+          $('line').value = $('line').value.replace(/\d+$/, n => String(Number(n) + 1).padStart(n.length, '0'));
+          $('said').value = '';
+        },
+        onError: code => { $('status').textContent = `Mic error: ${code}`; },
+        onEnd: () => { listener = null; $('mic').classList.remove('on'); },
+      });
+    });
+    $('copy').addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText($('out').value); $('status').textContent = 'Copied.'; }
+      catch { $('out').select(); $('status').textContent = 'Press Cmd/Ctrl+C to copy.'; }
+    });
+  </script>
+</body>
+</html>

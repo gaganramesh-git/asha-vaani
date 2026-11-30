@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <title>ASHA Vaani: voice-first visit register</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b6e4f'/%3E%3Crect x='12' y='6' width='8' height='14' rx='4' fill='white'/%3E%3Cpath d='M8 15a8 8 0 0 0 16 0M16 23v4' stroke='white' stroke-width='2.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="app">
+  <header>
+    <h1 lang="en">ASHA Vaani</h1>
+    <span id="provider" class="chip" lang="en">Checking speech…</span>
+  </header>
+
+  <p id="browser-note" class="note" role="status" lang="en" hidden></p>
+  <p id="banner" class="banner" role="alert" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 1 21h22L12 2Zm-1.2 7h2.4l-.3 6h-1.8l-.3-6ZM12 18.8a1.4 1.4 0 1 1 0-2.8 1.4 1.4 0 0 1 0 2.8Z"/></svg>
+    <span id="banner-text"></span>
+  </p>
+
+  <main id="stage" aria-label="विज़िट">
+    <p id="saved-note" hidden><span class="stamp">रजिस्टर में सेव</span> <span id="saved-who"></span></p>
+    <p id="who" class="who" hidden></p>
+    <p id="ask" class="ask" aria-live="polite">माइक दबाइए और विज़िट बोलिए</p>
+    <p id="details" class="details" hidden></p>
+    <div id="focus" class="focus" aria-live="polite" hidden>
+      <span id="focus-label"></span>
+      <span id="focus-value"></span>
+    </div>
+    <div id="example" class="example">
+      <p>ऐसे बोलिए:</p>
+      <p class="phrase">“पूजा का बीपी 150 बाय 95 था”</p>
+      <button type="button" data-say="Pooja ka BP 150 by 95 tha">करके देखें</button>
+      <p class="en" lang="en">Speak a home visit. ASHA Vaani writes the register and reads numbers back before saving.</p>
+    </div>
+
+    <!-- Answers and mic stay within thumb reach while a visit is open. -->
+    <div id="dock">
+    <div id="quick" class="quick" role="group" aria-label="जवाब"></div>
+    <button id="mic" type="button" aria-pressed="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a4 4 0 0 0 4-4V6a4 4 0 0 0-8 0v5a4 4 0 0 0 4 4Zm7-4a1 1 0 1 0-2 0 5 5 0 0 1-10 0 1 1 0 1 0-2 0 7 7 0 0 0 6 6.92V20H8a1 1 0 1 0 0 2h8a1 1 0 1 0 0-2h-3v-2.08A7 7 0 0 0 19 11Z"/></svg>
+      <span id="mic-label">बोलिए</span>
+    </button>
+    <p id="partial" class="partial" aria-live="polite"></p>
+    </div>
+    <button id="cancel-visit" type="button" hidden>यह विज़िट रद्द करें</button>
+
+    <section id="upcoming" class="upcoming">
+      <h2>कल इनके घर जाना है</h2>
+      <ul id="followups"></ul>
+    </section>
+  </main>
+
+  <details id="record" class="drawer">
+    <summary>रजिस्टर <span class="tally">इस महीने <b id="count">0</b> विज़िट</span></summary>
+    <p id="breakdown"></p>
+    <div class="register">
+      <p id="card-empty" class="muted">अभी कोई विज़िट खुली नहीं है।</p>
+      <div id="card" hidden></div>
+    </div>
+    <h2>बातचीत</h2>
+    <ol id="log" tabindex="0" aria-label="बातचीत"></ol>
+  </details>
+
+  <details id="demo" class="drawer">
+    <summary>डेमो / बिना माइक <span class="tally" lang="en">Demo and typing</span></summary>
+    <form id="type-form">
+      <label for="typed" lang="en">No mic? Type what you would say (Roman or Hindi)</label>
+      <div class="type-row">
+        <input id="typed" autocomplete="off" placeholder="Pooja ka BP 150 by 95 tha">
+        <button type="submit">भेजें</button>
+      </div>
+    </form>
+    <div class="samples" lang="en">
+      <button type="button" data-say="Sunita Devi, saat mahine pregnant, BP 140 by 90 tha, iron tablets diye, next check-up Tuesday.">Sunita visit</button>
+      <button type="button" data-say="teen">teen</button>
+      <button type="button" data-say="Nahi, BP 150 tha">Nahi, BP 150</button>
+      <button type="button" data-say="haan">haan</button>
+      <button type="button" data-say="Rekha ka baby, vajan 2.2 kilo">Newborn 2.2 kg</button>
+      <button type="button" data-say="Kal kiske paas jaana hai?">Tomorrow’s visits?</button>
+      <button type="button" data-say="Is mahine kitna kaam hua?">This month?</button>
+    </div>
+    <div class="demo-actions" lang="en">
+      <button id="reset" type="button">Reset demo data</button>
+      <a href="test.html">Run the evals</a>
+    </div>
+  </details>
+
+  <footer lang="en">
+    <p>Sample patients are made up. Danger flags use fixed thresholds in code and support, never replace, the worker's judgement. Data stays in this browser; browser speech recognition sends audio to the browser vendor's servers.</p>
+  </footer>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
