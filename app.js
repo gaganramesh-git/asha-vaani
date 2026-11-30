@@ -394,6 +394,20 @@ function applyLanguage() {
   setListening(false);
 }
 
+// Two tabs. A first-time visitor starts on "How to use"; after that the register opens straight away.
+const SEEN_STORE = 'asha-vaani-howto-seen';
+function showTab(name) {
+  const howto = name === 'howto';
+  if (howto) { listener?.abort(); stopSpeaking(); }
+  else { try { localStorage.setItem(SEEN_STORE, '1'); } catch { /* shown again next time */ } }
+  $('howto').hidden = !howto;
+  document.querySelector('.book').hidden = $('demo').hidden = howto;
+  document.querySelectorAll('[data-tab]').forEach(b => (b.dataset.tab === name ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
+$('start').addEventListener('click', () => { showTab('register'); $('mic').focus(); });
+
 // Draw whatever is open, in the current language, without changing it.
 function redraw() {
   applyLanguage();
@@ -418,6 +432,9 @@ document.querySelectorAll('[data-lang]').forEach(button => button.addEventListen
 
 $('example').hidden = state.mode !== 'idle';
 redraw();
+let seen = false;
+try { seen = Boolean(localStorage.getItem(SEEN_STORE)); } catch { /* show it */ }
+showTab(seen || state.mode !== 'idle' ? 'register' : 'howto');
 
 fetch('/api/config').then(r => (r.ok ? r.json() : { wispr: false })).catch(() => ({ wispr: false })).then(config => {
   wispr = Boolean(config.wispr) && Boolean(navigator.mediaDevices?.getUserMedia) && globalThis.isSecureContext;
