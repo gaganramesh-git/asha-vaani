@@ -153,3 +153,17 @@ h1 { white-space: nowrap; } .label { padding: 9px 18px 10px; }
 .lang button[aria-pressed="false"]:hover:not(:disabled) { background: #31446a; color: #fff; } .lang button[aria-pressed="true"]:hover:not(:disabled) { background: var(--marigold); } .lang button[aria-pressed="true"] { background: var(--marigold); border-color: var(--marigold); color: var(--ink); font-weight: 800; }
 #log:lang(en):empty::before { content: 'Nothing said yet.'; } :lang(en) > * #log .you::before { content: 'You: '; } :lang(en) > * #log .app::before { content: 'Register: '; }
 @media (max-height: 700px) and (max-width: 899px) { .visit-open .tools { flex-direction: row; } }
+
+/* Index tabs on the register's edge. They give way while a visit is open. */
+#tabs { display: flex; gap: 4px; max-width: 1240px; margin: 0 auto; }
+#tabs button { min-height: 46px; border: 0; border-radius: 4px 4px 0 0; background: #31446a; color: #fff; padding: 6px 18px; }
+#tabs button:hover:not(:disabled) { background: #415783; } #tabs button:active { transform: none; }
+#tabs [aria-current] { background: var(--page); color: var(--ink); font-weight: 800; } #tabs [aria-current]:hover:not(:disabled) { background: var(--page); }
+.visit-open #tabs { display: none; }
+#howto { max-width: 1240px; margin: 0 auto; min-height: 0; }
+#howto h2 { font-size: 1.45rem; line-height: 1.4; margin: 26px 0 8px; text-wrap: balance; } #howto h2:first-child { margin-top: 0; }
+.steps { margin: 0 0 18px; padding-left: 1.5em; max-width: 46em; } .steps li { padding: 9px 0 9px 6px; border-bottom: 1px solid var(--rule); }
+.steps li::marker { font-weight: 800; color: var(--pen); } .steps b { display: block; font-size: 1.15rem; } .steps span { display: block; }
+#howto q { display: block; font: 700 1.1rem/1.55 var(--head); color: var(--pen); }
+.also { margin: 0 0 14px; padding: 0; list-style: none; max-width: 46em; } .also li { padding: 6px 0 3px; border-bottom: 1px solid var(--rule); }
+#start { background: var(--marigold); min-height: 64px; width: 100%; max-width: 26em; font: 800 1.35rem var(--head); border-width: 3px; } #start:hover:not(:disabled) { background: #ffb91f; }

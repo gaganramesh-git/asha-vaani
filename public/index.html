@@ -28,6 +28,36 @@
 
   <p id="browser-note" class="note" role="status" lang="en" hidden></p>
 
+  <nav id="tabs" aria-label="पन्ने" data-en-label="Pages">
+    <button type="button" data-tab="howto" data-en="How to use">कैसे इस्तेमाल करें</button>
+    <button type="button" data-tab="register" data-en="Test it">करके देखें</button>
+  </nav>
+
+  <section id="howto" class="page" hidden>
+    <h2 data-en="Speak the visit. The app writes it down.">विज़िट बोलिए। ऐप खुद लिखेगा।</h2>
+    <ol class="steps">
+      <li><b data-en="Press the mic and speak">माइक दबाकर बोलिए</b>
+        <span data-en="Say the name and what you did. Press the mic again when you finish.">नाम और काम बोलिए। पूरा होने पर माइक फिर दबाइए।</span>
+        <q data-en="Pooja's BP was 150 by 95, gave iron, next check-up Tuesday">पूजा का बीपी 150 बाय 95 था, आयरन दिया, अगला चेकअप मंगलवार</q></li>
+      <li><b data-en="Check the number">नंबर जाँचिए</b>
+        <span data-en="The app reads each number back. If it is right, say “yes”.">ऐप हर नंबर दोबारा पढ़ेगा। सही हो तो “हाँ” बोलिए।</span></li>
+      <li><b data-en="Fix a mistake by speaking">गलती बोलकर ठीक कीजिए</b>
+        <span data-en="Say only what is wrong.">सिर्फ़ गलत बात बोलिए।</span>
+        <q data-en="No, the upper number was 140">नहीं, ऊपर वाला 140 था</q></li>
+      <li><b data-en="Saved after your “yes”">आपकी “हाँ” के बाद ही सेव</b>
+        <span data-en="Red means danger: refer to the ANM today.">लाल मतलब खतरा: आज ही ANM को रेफ़र करें।</span></li>
+    </ol>
+    <button id="start" type="button" data-en="Test it">करके देखें</button>
+    <h2 data-en="You can also say">यह भी बोल सकती हैं</h2>
+    <ul class="also">
+      <li><q data-en="Who do I visit tomorrow?">कल किसके पास जाना है?</q></li>
+      <li><q data-en="How many visits this month?">इस महीने कितना काम हुआ?</q></li>
+      <li><q data-en="I referred Pooja">पूजा को रेफर कर दिया</q></li>
+      <li><q data-en="Cancel">कैंसल</q></li>
+    </ul>
+    <p class="muted" data-en="Use Chrome and allow the mic. No mic? Open “Demo / no mic” under Test it and type.">Chrome में खोलिए और माइक की अनुमति दीजिए। माइक न हो तो “करके देखें” के नीचे “डेमो / बिना माइक” में लिखिए।</p>
+  </section>
+
   <div class="book">
     <main id="stage" class="page" aria-label="विज़िट" data-en-label="Visit">
       <p id="banner" class="banner" role="alert" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 1 21h22L12 2Zm-1.2 7h2.4l-.3 6h-1.8l-.3-6ZM12 18.8a1.4 1.4 0 1 1 0-2.8 1.4 1.4 0 0 1 0 2.8Z"/></svg><span id="banner-text"></span></p>
