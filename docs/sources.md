@@ -1,6 +1,6 @@
 # Sources — ASHA Vaani deck
 
-Checked 30 Nov 2026. Every number in `deck/content.md` comes from this table or is labelled `(estimate)`.
+Checked 30 Nov 2026. Sources behind the pitch deck. Numbers we worked out ourselves are labelled `(estimate)`.
 
 | Fact as used in the deck | Number | Source link | Data year |
 |---|---|---|---|
@@ -22,6 +22,10 @@ Checked 30 Nov 2026. Every number in `deck/content.md` comes from this table or 
 | Bhashini offers Hindi speech-to-text (ASR) to developers | language code `hi`; ASR-only pipelines | https://bhashini.gitbook.io/bhashini-apis/ | current |
 | Bhashini access: register, get API key + User ID | up to 5 keys per integrator | https://bhashini.gitbook.io/bhashini-apis/pre-requisites-and-onboarding (register at https://bhashini.gov.in/ulca/user/register) | current |
 | Bhashini cost: proof-of-concept use; paid plans for production | — | https://bhashini.gitbook.io/bhashini-apis/: "Usage of these APIs shall be for the purposes of PoC only" | current |
+| Existing voice-to-form tool for ASHAs (Sakhi), not deployed | — | https://dev.to/tushar9802/building-sakhi-hindi-voice-to-form-for-indias-asha-workers-solo-in-six-weeks-2685 | checked 30 Nov 2026 |
+| ASHABot answers ASHAs' questions | — | https://www.microsoft.com/en-us/research/?p=1141120 | checked 30 Nov 2026 |
+| Google paid speech to text, base rate | about $0.016 per minute | https://cloud.google.com/speech-to-text/pricing/ | checked 30 Nov 2026 |
+| Paid speech cost per ASHA | about $2 a month | (estimate) 5 one-minute visits a day × 25 days × $0.016 | — |
 | Pilot block size | ≈150 ASHAs | (estimate) — a typical rural block, our assumption | — |
 | Pilot population | ≈1.5 lakh people | (estimate) 150 ASHAs × 1,000-per-ASHA norm | — |
 | Pilot births per year | ≈2,400 | (estimate) 1.5 lakh × 16.2 / 1,000 (Karnataka state-wide rate; rural rate may differ) | — |
