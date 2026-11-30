@@ -4,6 +4,8 @@ A voice-first visit register for India's ASHA health workers. She speaks a home 
 
 Built for **India Runs on Voice** (Scaler × Wispr Flow), Healthcare access.
 
+**Live demo:** https://gaganramesh-git.github.io/asha-vaani/ (use Chrome and allow the mic)
+
 ## Run it
 
 ```bash
@@ -13,12 +15,12 @@ docker compose up
 Open **http://localhost:3000** in **Chrome**. No keys and no `.env` file are needed. (Without Docker: `node server.js`, Node 20 or newer.)
 
 - **Voice** uses Chrome's speech recognition, which needs a mic and an internet connection. Open the app on `localhost`; browsers block the mic on plain-http network addresses.
-- **No mic, or another browser?** Open **डेमो / बिना माइक (Demo and typing)**, then type in the box or click a sample sentence. They run through exactly the same engine. The drawer opens by itself when the browser has a voice limitation. The screen opens in Hindi because it is made for ASHA workers; the **English** button switches the screen, the spoken replies and the language the mic listens for.
+- **No mic, or another browser?** On **करके देखें (Test it)**, open **डेमो / बिना माइक (Demo and typing)**, then type in the box or click a sample sentence. They run through exactly the same engine. The drawer opens by itself when the browser has a voice limitation. The screen opens in Hindi because it is made for ASHA workers; the **English** button switches the screen, the spoken replies and the language the mic listens for.
 - **Port 3000 busy?** Change `"3000:3000"` to `"3001:3000"` in `docker-compose.yml`.
 
 ## Try this (2 minutes)
 
-Open **Demo and typing**. Press **Reset demo data** first if the app has been used before.
+The app opens on **How to use**. Press **करके देखें (Test it)**, then open **डेमो / बिना माइक (Demo and typing)**. Press **Reset demo data** first if the app has been used before.
 
 1. Say or click: *"Sunita Devi, saat mahine pregnant, BP 140 by 90 tha, iron tablets diye, next check-up Tuesday."* Two patients share the name, so it asks which ward.
 2. *"teen"*: it shows the record, warns about high BP, and reads the BP back.
