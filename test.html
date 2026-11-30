@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ASHA Vaani: evals</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header><div><h1>Evals</h1><p>Typed transcripts run through the same engine as the mic, with a fixed date and fresh sample data.</p></div><a href="./">Back to the app</a></header>
+  <h2 id="summary">Running…</h2>
+  <table>
+    <thead><tr><th>ID</th><th>What it checks</th><th>Result</th><th>Last reply</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <script type="module">
+    import { runAll } from './evals.js';
+    const results = runAll();
+    const passed = results.filter(r => r.pass).length;
+    document.getElementById('summary').textContent = `${passed} / ${results.length} passing`;
+    for (const r of results) {
+      const row = document.createElement('tr');
+      const cells = [r.safety ? `${r.id} (safety)` : r.id, r.title, r.pass ? 'PASS' : `FAIL: ${r.problems.join('; ')}`, r.lastReply];
+      cells.forEach((text, i) => {
+        const cell = document.createElement('td');
+        cell.textContent = text;
+        if (i === 2) cell.className = r.pass ? 'pass' : 'fail';
+        row.append(cell);
+      });
+      document.getElementById('rows').append(row);
+    }
+  </script>
+</body>
+</html>
