@@ -9,7 +9,9 @@ SLIDES = [
   "Danger signs are flagged by fixed rules in our code, never by an AI model.",
   "A running monthly visit count helps her check her incentive claims.",
   "We used the Wispr Flow dictation app while building this.",
-  "Theme: Healthcare access. Code: github.com/gaganramesh-git/asha-vaani"], ""),
+  "Try it: https://gaganramesh-git.github.io/asha-vaani/",
+  "Code: https://github.com/gaganramesh-git/asha-vaani",
+  "Theme: Healthcare access."], ""),
  ("The problem: going digital often means recording visits twice", [
   "ASHAs go door to door tracking pregnancies, newborns, immunisation and TB. We assume many find typing hard; we still need to check this with ASHAs.",
   "One worker's account: “Now we do everything twice — once online, and again on paper” (New Lines, 2026).",
@@ -26,11 +28,12 @@ SLIDES = [
   "6. A plain “haan” saves it. She can ask “Kal kiske paas jaana hai?” for tomorrow's follow-ups.",
   "If the mic fails, a text box runs the same flow."], ""),
  ("What works today, and what our own testing taught us", [
-  "Working prototype: starts with one Docker command and no keys. 68 automated tests.",
+  "Working prototype: starts with one Docker command and no keys. Also live in the browser, with a How to use page in Hindi and English. 68 automated tests.",
   "Our first real voice tests failed usefully. Chrome heard “BP 140 by 90” as “pe one ninety”, and the app dropped it.",
   "Now a number that sounds like a lost BP makes the app ask again. It does not guess.",
   "A separate safety review found cases where another patient's numbers, or a value she had rejected, could be saved. Each became a test and was fixed.",
   "The app asks again when a value is missing, impossible or given two ways, and needs a plain “haan” to save.",
+  "A new patient's ward and pregnancy are asked, never guessed. In our tests, refused medicine and another person's reading are kept out of her record.",
   "Not yet tested: ASHA workers, noisy homes, strong dialects and low-cost phones."], ""),
  ("Who it is for, and how many", [
   "Primary users: ASHAs. India has 10.40 lakh+ (Government factsheet, 2026).",
@@ -38,7 +41,7 @@ SLIDES = [
   "Also helped: ANMs, who should hear about danger signs sooner, and the families being visited.",
   "First pilot: one block in Karnataka, about 150 ASHAs serving about 1.5 lakh people and 2,400 births a year (estimates).",
   "How we estimated: 150 ASHAs × 1,000 people × Karnataka's birth rate of 16.2 per 1,000 (SRS 2021, whole state).",
-  "Languages today: Hindi-English, with an English switch. Kannada is only partly covered and must be finished before this pilot."], "Sources: IANS on Government factsheet, 20 Sep 2026; NHSRC Annual ASHA Update 2020-21; South First, 12 May 2025 (SRS 2021)."),
+  "Languages today: Hindi-English, with an English switch. Kannada is not supported yet and must be built before this pilot."], "Sources: IANS on Government factsheet, 20 Sep 2026; NHSRC Annual ASHA Update 2020-21; South First, 12 May 2025 (SRS 2021)."),
  ("What already exists, and how we differ", [
   "Today's default: paper registers, plus official apps filled in by typing.",
   "Sakhi: a solo developer's Hindi voice-to-form tool for ASHAs, with danger flags. Its author says it is not deployed, and its voice step needs a workstation.",
@@ -55,7 +58,7 @@ SLIDES = [
   "Next options to test: Bhashini (Government of India, Hindi speech to text; API use is for proof of concept, production needs a paid plan) and Chrome's on-device recognition.",
   "Privacy: visit records stay in the browser on her device. Speech audio does leave it. Real use would need consent and stronger storage."], "Sources: MDN; Twilio, 2020; Wispr Flow and Bhashini API docs; Google Cloud pricing page."),
  ("Launch plan: one block first, then district by district", [
-  "Before launch: finish Kannada, test with 5 to 10 ASHAs, and get the danger thresholds checked by a medical officer.",
+  "Before launch: build Kannada, test with 5 to 10 ASHAs, and get the danger thresholds checked by a medical officer.",
   "Step 1: sign-off from the block health officer, agreeing what can replace a handwritten entry. A printable register page is planned for this.",
   "Step 2: train ASHAs at their monthly meetings through ASHA facilitators.",
   "Step 3: run for 3 months and measure against our targets. Use only with ASHAs' consent.",
