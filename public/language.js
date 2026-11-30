@@ -73,12 +73,17 @@ function readNumber(t, i) {
     return v === undefined ? null : [v + 0.5, 2];
   }
   const isHundred = w => w === 'sau' || w === 'hundred';
+  // "1 40 by 90" is how Chrome often writes "one forty by ninety".
+  if ((valueOf(t[i]) === 1 || valueOf(t[i]) === 2) && /^\d{2}$/.test(t[i + 1]) && Number(t[i + 1]) >= 10 && (t[i + 2] === 'by' || t[i + 2] === 'over') && t[i - 1] !== 'ward') {
+    return [valueOf(t[i]) * 100 + Number(t[i + 1]), 2];
+  }
   let value = valueOf(t[i]);
   let used = 1;
   if (isHundred(t[i])) value = 100;
   else if (value === undefined) return null;
   else if (value < 10 && isHundred(t[i + 1])) { value *= 100; used = 2; }
   if (value >= 100 && isHundred(t[i + used - 1])) {
+    if (t[i] !== 'sau' && t[i + used] === 'and' && valueOf(t[i + used + 1]) < 100) used++;   // "one hundred and forty"
     const rest = valueOf(t[i + used]);
     if (rest !== undefined && rest < 100) {
       value += rest; used++;
@@ -98,29 +103,61 @@ function readNumber(t, i) {
     const frac = valueOf(t[i + used + 1]);
     if (frac !== undefined) { value = Number(`${value}.${frac}`); used += 2; }
   }
+  if (t[i + used] === 'and') {                                                      // "two and a half"
+    const half = t[i + used + 1] === 'a' ? 2 : 1;
+    if (t[i + used + half] === 'half') { value += 0.5; used += half + 1; }
+  }
   return [value, used];
 }
 
-export function normalise(raw) {
-  const text = canonical(String(raw))
+// English ways of saying the words the extractor knows.
+const ORDINALS = 'first second third fourth fifth sixth seventh eighth ninth tenth'.split(' ');
+const englishWords = text => text
+  .replace(/\b(\d+)\s*(?:st|nd|rd|th)\b/g, '$1')
+  .replace(new RegExp(`\\b(${ORDINALS.join('|')}) ward\\b`, 'g'), (_, w) => `ward ${ORDINALS.indexOf(w) + 1}`)
+  .replace(/\bward (?:tree|free)\b/g, 'ward 3').replace(/\bward fine\b/g, 'ward 5')
+  .replace(/\b(?:systolic|first number|a per)\b/g, 'upper').replace(/\b(?:diastolic|second number)\b/g, 'lower')
+  .replace(/\b(?:weighs|weighed|weighing)\b/g, 'weight')
+  .replace(/\b(?:upon|bye)\b/g, 'by');
+// In "the upper one" and "the ward 3 one", "one" is not a number.
+const BEFORE_PRONOUN_ONE = new Set('upper lower top bottom the this that which right correct wrong first second third last next no'.split(' '));
+const isPronounOne = (t, i) => t[i] === 'one' && (BEFORE_PRONOUN_ONE.has(t[i - 1]) || isNum(t[i - 1] ?? '')) &&
+  !(valueOf(t[i + 1]) < 100) && t[i + 1] !== 'hundred' && t[i + 1] !== 'point';
+
+// "do" is 2, but "kar do" / "de do" is a verb. In English mode some Hindi number words are ordinary words.
+const BEFORE_VERB_DO = new Set('kar de bata rehne hata chhod chod bana likh badal kara'.split(' '));
+const ENGLISH_WORDS = new Set('do sat bis tis asi che das'.split(' '));
+
+export function normalise(raw, lang = 'hi') {
+  const clean = canonical(String(raw))
     .replace(/[०-९]/g, d => '०१२३४५६७८९'.indexOf(d))
     .replace(/बी\.?\s?पी(?![\u0900-\u097F])\.?/g, ' bp ')
     .replace(/एच\.?\s?बी(?![\u0900-\u097F])\.?/g, ' hb ')
     .replace(/[ऀ-ॣ॰-ॿ]+/g, w => ` ${WORD_MAP.get(w) ?? transliterate(w)} `)
     .toLowerCase()
+    .replace(/[’‘]/g, "'")
+    .replace(/\bcan't\b/g, 'can not').replace(/n't\b/g, ' not')
+    .replace(/\b(do|did|does|is|was|are|were|has|have|had|could|would|should)nt\b/g, '$1 not').replace(/\bcant\b/g, 'can not').replace(/\bwont\b/g, 'will not')
     .replace(/\bb\.?\s?p\b\.?/g, 'bp')
     .replace(/\bh\.?\s?b\b\.?/g, 'hb')
     .replace(/(\d)\s*\/\s*(\d)/g, '$1 by $2')
     .replace(/(\d)([a-z])/g, '$1 $2')
-    .replace(/[^a-z0-9.\s]|\.(?!\d)|(?<!\d)\./g, ' ');
+    .replace(/[^a-z0-9.\s]|\.(?!\d)|(?<!\d)\./g, ' ')
+    .replace(/\s+/g, ' ')
+    .replace(/\bward (?:no|number|num) (?=\w)/g, 'ward ');
+  const text = lang === 'en' ? englishWords(clean) : clean;
   const tokens = text.split(/\s+/).filter(Boolean);
   const out = [];
   for (let i = 0; i < tokens.length;) {
-    const n = readNumber(tokens, i);
+    const word = tokens[i];
+    const notNumber = (word === 'do' && BEFORE_VERB_DO.has(tokens[i - 1])) || (lang === 'en' && (ENGLISH_WORDS.has(word) || isPronounOne(tokens, i)));
+    const n = notNumber ? null : readNumber(tokens, i);
     if (n) { out.push(String(n[0])); i += n[1]; }
     else out.push(tokens[i++]);
   }
-  return out.join(' ');
+  // "BP 140 and 90": only a believable upper and lower number are read as one BP.
+  return out.join(' ').replace(/\b(\d{2,3}) (?:and|aur|x|buy) (\d{2,3})(?![\d.])/g, (all, up, low) =>
+    (out.includes('bp') && up >= 60 && up <= 250 && low >= 30 && Number(low) < Number(up) ? `${up} by ${low}` : all));
 }
 
 export function toHindiWords(n) {

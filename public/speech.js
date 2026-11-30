@@ -18,11 +18,11 @@ const FIRST_WORD_MS = 10000; // how long to wait for her to begin
 
 // Chrome ends a turn at any short pause, so we keep it listening and decide the end ourselves:
 // a longer silence, or a tap on the mic. Whatever was heard is delivered exactly once, after listening has ended.
-function browserListener(cb) {
+function browserListener(cb, lang) {
   const rec = new Recognition();
   let timer, text = '', confidence, aborted = false, ended = false, error = null;
   const stopAfter = ms => { clearTimeout(timer); timer = setTimeout(() => rec.stop(), ms); };
-  rec.lang = 'hi-IN';
+  rec.lang = lang === 'en' ? 'en-IN' : 'hi-IN';
   rec.continuous = true;
   rec.interimResults = true;
   rec.maxAlternatives = 3;
@@ -109,15 +109,16 @@ function wisprListener(cb, names) {
   return { stop, abort: () => { aborted = true; stop(); } };
 }
 
-export const listen = (cb, { wispr = false, names = [] } = {}) => (wispr ? wisprListener(cb, names) : browserListener(cb));
+export const listen = (cb, { wispr = false, names = [], lang = 'hi' } = {}) => (wispr ? wisprListener(cb, names) : browserListener(cb, lang));
 
 // Calls done() once, when speaking finishes. The timer covers browsers that never fire onend.
-export function speak(text, done = () => {}) {
+export function speak(text, done = () => {}, lang = 'hi') {
   const synth = globalThis.speechSynthesis;
-  const voice = synth?.getVoices().find(v => v.lang.toLowerCase().startsWith('hi'));
-  if (!voice) return done(); // no Hindi voice on this device: the reply stays on screen
+  const voices = synth?.getVoices() ?? [];
+  const voice = voices.find(v => v.lang.toLowerCase().replace('_', '-') === `${lang}-in`) ?? voices.find(v => v.lang.toLowerCase().startsWith(lang));
+  if (!voice) return done(); // no voice for this language on the device: the reply stays on screen
   synth.cancel();
-  const utterance = new SpeechSynthesisUtterance(toSpeech(text));
+  const utterance = new SpeechSynthesisUtterance(lang === 'en' ? text : toSpeech(text));
   Object.assign(utterance, { voice, lang: voice.lang, rate: 1 });
   let finished = false;
   const finish = () => { if (!finished) { finished = true; clearTimeout(timer); done(); } };

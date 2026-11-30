@@ -15,7 +15,7 @@ const NOT_NAMES = new Set(('bp hb ward pregnant baby weight vajan iron goli tabl
 
 export const initialState = () => ({
   mode: 'idle', draft: null, patients: structuredClone(SEED_PATIENTS), visits: [],
-  candidates: [], pending: null, confirmed: [], newName: null, noise: 0, rejected: false,
+  candidates: [], pending: null, confirmed: [], newName: null, newWard: null, noise: 0, rejected: false,
 });
 
 const emptyDraft = () => ({
@@ -77,7 +77,7 @@ function matchPatients(sentence, patients) {
 function guessNewName(sentence) {
   const m = sentence.match(/^([a-z]{3,})(?: (devi|kumari|bai|begum|khatoon))?/);
   if (!m || NOT_NAMES.has(m[1])) return null;
-  const followedByMarker = m[2] || new RegExp(`^${m[1]} (ka|ki|ko|ke)\\b`).test(sentence);
+  const followedByMarker = m[2] || new RegExp(`^${m[1]} (ka|ki|ko|ke|s)\\b`).test(sentence);
   if (!followedByMarker) return null;
   return [m[1], m[2]].filter(Boolean).map(w => w[0].toUpperCase() + w.slice(1)).join(' ');
 }
@@ -87,6 +87,8 @@ const NOT_A_PERSON = new Set(('bp hb date vajan weight wala wali upar neeche nic
   'uska uski unka unki isko usko mahine mahina pregnant pregnancy baby bachche bachcha bachchi hemoglobin haemoglobin sugar tablet ' +
   'tablets goli iron teeka vaccine calcium dawai dava khoon din patient number kilo gram devi kumari yadav ward anm ors visit naya ' +
   'sahi galat delivery doctor refer reading polio bcg paracetamol subah shaam sham raat dopahar parso hafte hafta saal date time ' +
+  'the her his their and but sorry actually now then nahi haan yes not wrong correct change make please wait that this what she here there today tomorrow mother child boy girl woman lady baby new only also again ' +
+  'him them hospital phc chc aspatal check give gave took was has had with for doctor nurse mera meri uski iski ye yeh woh lekin par toh phir dobara abhi total ' +
   'monday tuesday wednesday thursday friday saturday sunday somvaar mangalvaar budhvaar guruvaar shukravaar shanivaar ravivaar ' +
   'somvar mangalvar budhvar guruvar shukravar shanivar ravivar itvaar baad abhi dono sab tak wale').split(' '));
 
@@ -98,7 +100,13 @@ function namesSomeoneElse(sentence, patients, allowed) {
   if (ward && !found.length && !allowed.some(a => a.ward === Number(ward[1]))) return true;
   if (ward && found.length && !allowed.some(a => a.ward === Number(ward[1]))) return true;
   const allowedNames = allowed.map(a => soundKey(a.name.toLowerCase().split(' ')[0]));
-  const spoken = [...sentence.matchAll(/\b([a-z]{3,})(?= (?:ka|ki|ko|ke|devi|kumari|bai|begum|khatoon)\b)/g)].map(m => m[1]);
+  const spoken = [...sentence.matchAll(/\b([a-z]{3,})(?= (?:ka|ki|ko|ke|s|devi|kumari|bai|begum|khatoon)\b)/g)].map(m => m[1]);
+  // "Geeta BP 160 by 100": a name can also come straight before the reading.
+  const leading = sentence.match(/^([a-z]{3,}) (?:bp|hb|weight|vajan)\b/);
+  if (leading) spoken.push(leading[1]);
+  if (/\b(next|another|other|agl[aei]|dusr[aei]|doosr[aei]) (patient|mareez|marij)\b/.test(sentence)) return true;
+  // "Geeta has BP…", "BP of Geeta…", "for Geeta BP…"
+  for (const m of sentence.matchAll(/\b([a-z]{3,}) (?:has|had) (?:a )?(?:bp|hb|weight|hemoglobin)\b|\b(?:bp|hb|weight|hemoglobin|reading) (?:of|for) ([a-z]{3,})\b|\b(?:patient|for) ([a-z]{3,}) (?:bp|hb|weight|hemoglobin)\b/g)) spoken.push(m[1] ?? m[2] ?? m[3]);
   return spoken.some(w => !NOT_A_PERSON.has(w) && !allowedNames.includes(soundKey(w)));
 }
 
@@ -154,7 +162,7 @@ function advance(state, { withSummary = false } = {}) {
     state.pending = d.bp_systolic == null ? 'bp_systolic' : 'bp_diastolic';
     state.mode = 'fix';
     const side = state.pending === 'bp_systolic' ? 'upar' : 'neeche';
-    const question = d.unclear.includes('bp') ? 'Do alag BP sune. Sahi wala poora BP boliye.' : `BP ka ${side} wala number kya tha?`;
+    const question = d.unclear.includes('bp') ? 'Aaj ka sahi BP kaunsa hai? Poora BP boliye.' : `BP ka ${side} wala number kya tha?`;
     return reply(state, withWarning(state, question));
   }
   const vague = d.unclear.find(f => f !== 'bp');
@@ -183,7 +191,7 @@ function save(state) {
   state.visits.push({ ...fields, flags, referred: false, date: state.today });
   const count = state.visits.filter(v => v.date.slice(0, 7) === state.today.slice(0, 7)).length;
   const saved = state.draft;
-  Object.assign(state, { mode: 'idle', draft: null, pending: null, confirmed: [], candidates: [], newName: null, rejected: false });
+  Object.assign(state, { mode: 'idle', draft: null, pending: null, confirmed: [], candidates: [], newName: null, newWard: null, rejected: false });
   const text =[`Save ho gaya. Is mahine aapke ${count} visit ho gaye.`, warningText(flags)].filter(Boolean).join(' ');
   return reply(state, text, { draft: saved, patient, flags, saved: true });
 }
@@ -196,11 +204,11 @@ function setPatient(state, patient) {
 }
 
 function reset(state, text) {
-  Object.assign(state, { mode: 'idle', draft: null, pending: null, confirmed: [], candidates: [], newName: null, rejected: false });
+  Object.assign(state, { mode: 'idle', draft: null, pending: null, confirmed: [], candidates: [], newName: null, newWard: null, rejected: false });
   return reply(state, text);
 }
 
-function answerQuestion(state, type) {
+function answerQuestion(state, type, s) {
   if (type === 'followups') {
     const tomorrow = addDays(state.today, 1);
     const ids = new Set(state.visits.filter(v => v.follow_up_date === tomorrow).map(v => v.patient_id));
@@ -216,11 +224,37 @@ function answerQuestion(state, type) {
     return reply(state, month.length ? `Is mahine: ${parts.join(', ')}, kul ${month.length}.` : 'Is mahine abhi koi visit save nahi hui.');
   }
   if (state.draft) return reply(state, 'Pehle ye visit poori karein, phir "refer kar diya" boliye.');
-  const flagged = [...state.visits].reverse().find(v => v.flags.length && !v.referred);
+  const { found } = matchPatients(s, state.patients);
+  const other = s.match(/\breferred ([a-z]{3,})/)?.[1];
+  const unknown = !found.length && ((other && !NOT_A_PERSON.has(other)) || namesSomeoneElse(s, state.patients, state.patients));
+  const open = unknown ? [] : [...state.visits].reverse().filter(v => v.flags.length && !v.referred && state.patients.some(p => p.id === v.patient_id) && (!found.length || found.some(p => p.id === v.patient_id)));
+  // Two Sunitas waiting: ask, never choose.
+  if (found.length > 1 && new Set(open.map(v => v.patient_id)).size > 1) return reply(state, 'Kis patient ka visit tha? Naam aur ward boliye.');
+  const flagged = open[0];
   if (!flagged) return reply(state, 'Koi referral baaki nahi hai.');
   flagged.referred = true;
   const who = state.patients.find(p => p.id === flagged.patient_id);
   return reply(state, `Theek hai, ${label(who)}, ward ${toHindiWords(who.ward)} ka referral likh diya.`);
+}
+
+const validWard = n => Number.isInteger(n) && n >= 1 && n <= 99;
+
+// A new patient is added only once her ward and pregnancy are known: the BP warning depends on it.
+function askNewPatient(state) {
+  if (state.newWard == null) {
+    state.mode = 'new_ward';
+    return reply(state, withWarning(state, `${state.newName} kis ward mein hain? Ward number boliye.`));
+  }
+  const known = { ANC: 'pregnant', newborn: 'newborn', PNC: 'other' }[state.draft.visit_type];
+  if (known) return addPatient(state, known);
+  state.mode = 'new_kind';
+  return reply(state, withWarning(state, `Kya ${state.newName} pregnant hain? Haan ya nahi boliye.`));
+}
+
+function addPatient(state, kind) {
+  const patient = { id: `p${state.patients.length + 1}`, name: state.newName, ward: state.newWard, kind };
+  state.patients.push(patient);
+  return setPatient(state, patient);
 }
 
 // ---------- one handler per conversation mode ----------
@@ -242,7 +276,8 @@ const MODES = {
     }
     const newName = guessNewName(s);
     if (newName) {
-      Object.assign(state, { mode: 'new_patient', newName });
+      const ward = Number(s.match(/\bward (\d+)\b/)?.[1]);
+      Object.assign(state, { mode: 'new_patient', newName, newWard: validWard(ward) ? ward : null });
       return reply(state, `${newName} naya patient hai. Naya bana doon?`);
     }
     state.mode = 'need_name';
@@ -284,10 +319,24 @@ const MODES = {
   new_patient(state, s) {
     if (isNo(s)) { state.mode = 'need_name'; return reply(state, 'Patient ka naam dobara boliye.'); }
     if (!isYes(s)) return reply(state, `${state.newName} ko naya patient banaun? Haan ya nahi boliye.`);
-    const ward = Math.max(0, ...state.patients.map(p => p.ward)) + 1;
-    const patient = { id: `p${state.patients.length + 1}`, name: state.newName, ward, kind: state.draft.months_pregnant != null ? 'pregnant' : 'other' };
-    state.patients.push(patient);
-    return setPatient(state, patient);
+    return askNewPatient(state);
+  },
+
+  new_ward(state, s) {
+    const fields = extract(s, state.today);
+    if (hasHealthInfo(fields)) mergeFields(state.draft, fields);
+    const numbers = s.match(/\d+(?:\.\d+)?/g) ?? [];
+    if (!hasCareData(fields) && !isNo(s) && numbers.length === 1 && validWard(Number(numbers[0]))) state.newWard = Number(numbers[0]);
+    return askNewPatient(state);
+  },
+
+  new_kind(state, s) {
+    const fields = extract(s, state.today);
+    const answered = /\b(not pregnant|pregnant nahi|pregnant nai)\b/.test(s) ? 'other'
+      : isNo(s) ? (isSkip(s) || /pregnan/.test(s) ? null : 'other')
+      : isYes(s) || (fields.visit_type === 'ANC' && !s.startsWith('is ')) ? 'pregnant' : null;
+    if (hasHealthInfo(fields)) mergeFields(state.draft, answered === 'pregnant' ? { ...fields, visit_type: 'ANC' } : { ...fields, visit_type: null });
+    return answered ? addPatient(state, answered) : askNewPatient(state);
   },
 
   fix(state, s) {
@@ -366,10 +415,29 @@ function skipField(state, field) {
   return advance(state, { withSummary: !state.confirmed.length });
 }
 
+// Saved data can be damaged or from an older version. Visits are kept; a conversation that cannot continue is dropped.
+export function restore(saved) {
+  const fresh = initialState();
+  if (!Array.isArray(saved?.patients) || !Array.isArray(saved?.visits)) return fresh;
+  const patients = saved.patients.filter(p => p?.id && typeof p.name === 'string' && p.name);
+  const visits = saved.visits.filter(v => v && typeof v === 'object')
+    .map(v => ({ ...v, date: typeof v.date === 'string' ? v.date : '', flags: Array.isArray(v.flags) ? v.flags : [], medicines: Array.isArray(v.medicines) ? v.medicines : [] }));
+  const kept = { ...fresh, patients: patients.length ? patients : fresh.patients, visits };
+  const d = saved.draft;
+  const draftOk = Array.isArray(d?.medicines) && Array.isArray(d.unclear) && Array.isArray(saved.confirmed) && Array.isArray(saved.candidates);
+  const known = patients.some(p => p.id === d?.patient_id);
+  const canContinue = draftOk && {
+    pick: saved.candidates.length > 1, confirm_name: saved.candidates.length === 1, need_name: true,
+    new_patient: saved.newName, new_ward: saved.newName, new_kind: saved.newName && saved.newWard,
+    fix: known && NUMERIC.includes(saved.pending), readback: known && [null, 'bp', 'hb', 'weight_kg'].includes(saved.pending),
+  }[saved.mode] && Object.hasOwn(MODES, saved.mode);
+  return canContinue ? { ...fresh, ...saved, patients: kept.patients, visits } : kept;
+}
+
 export function handle(previous, utterance, ctx = {}) {
   const state = structuredClone(previous);
   state.today = ctx.today ?? new Date().toISOString().slice(0, 10);
-  const s = normalise(utterance);
+  const s = normalise(utterance, ctx.lang);
   // Browsers report 0 (or nothing) when they have no confidence score, so only a real low score counts.
   const lowConfidence = ctx.confidence > 0 && ctx.confidence < MIN_CONFIDENCE;
   const tooShort = state.mode === 'idle' && !ctx.typed && String(utterance).trim().split(/\s+/).length < 3;
@@ -380,12 +448,16 @@ export function handle(previous, utterance, ctx = {}) {
   state.noise = 0;
   if (state.mode !== 'idle' && isCancel(s)) return reset(state, 'Theek hai, ye visit hata di.');
   // A sentence carrying health data is a visit, even if it also contains a command phrase.
-  const question = hasCareData(extract(s, state.today)) ? null : questionType(s);
-  if (question) return answerQuestion(state, question);
+  const fields = extract(s, state.today);
+  const asked = questionType(s);
+  if (asked === 'referred') delete fields.visit_type; // "referred Rekha's baby" is not a visit
+  const question = hasCareData(fields) ? null : asked;
+  if (question) return answerQuestion(state, question, s);
   // Never let another patient's details land in the visit that is still open.
   const open = patientOf(state);
-  const newcomer = state.newName ? [{ id: null, name: state.newName, ward: null }] : [];
-  const allowed = open ? [open] : { pick: state.candidates, confirm_name: state.candidates, new_patient: newcomer }[state.mode];
+  const spokenWard = Number(s.match(/\bward (\d+)\b/)?.[1]);
+  const newcomer = state.newName ? [{ id: null, name: state.newName, ward: state.mode === 'new_ward' ? spokenWard : state.newWard }] : [];
+  const allowed = open ? [open] : { pick: state.candidates, confirm_name: state.candidates, new_patient: newcomer, new_ward: newcomer, new_kind: newcomer }[state.mode];
   if (allowed?.length && namesSomeoneElse(s, state.patients, allowed)) {
     const who = open ? label(open) : allowed[0].name;
     return reply(state, `Abhi ${who} ki visit khuli hai. Pehle ise poori karein, ya "cancel" boliye.`);
