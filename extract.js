@@ -1,4 +1,5 @@
 // Rule-based field extraction from a normalised sentence. A value that was not said stays null.
+import { findSymptoms } from './symptoms.js';
 
 const NUM = '(\\d+(?:\\.\\d+)?)';
 // Up to four filler words between a label and its number, never jumping over another label.
@@ -61,6 +62,64 @@ function isFollowUpDay(s, re) {
   return !/\b(last|past|previous|pichhl[aei]|pichl[aei]|not|did|came|visited|went|missed|since)\b/.test(near) && !/\b(nahi|nai|(aayi|aaya|aai|gayi|gaya) (thi|tha)|came|visited)\b/.test(then);
 }
 
+// ---------- the next visit's date ----------
+const MONTHS = 'january february march april may june july august september october november december'.split(' ');
+const MONTH = `(${MONTHS.map(m => (m === 'may' ? m : `${m.slice(0, 3)}(?:${m.slice(3)}|${m === 'september' ? 't' : ''})`)).join('|')})`;
+const COMING_BACK = /\b(?:next|follow|agla|agli|agle|check ?up|visits?|back|return|again|phir|dobara|come|coming|aana|aaungi|aungi|aaunga|jaana|jana|jaungi|jaunga|go|going|will|see|barut\w*|hogut\w*)\b/;
+const NOT_A_VISIT = /\b(?:delivery|delivered|due date|edd|lmp|period|born|birth|janm|paida|last|pichhl[aei]|since|came|went|visited|started|fell|aayi thi|aaya tha|gayi thi)\b/;
+const addMonths = (iso, n) => {
+  const d = new Date(`${iso}T00:00:00Z`), day = d.getUTCDate();
+  d.setUTCDate(1);
+  d.setUTCMonth(d.getUTCMonth() + n);
+  d.setUTCDate(Math.min(day, new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate()));
+  return d.toISOString().slice(0, 10);
+};
+const realDate = (y, m, d) => {
+  const t = new Date(Date.UTC(y, m, d));
+  return t.getUTCMonth() === ((m % 12) + 12) % 12 && t.getUTCDate() === d ? t.toISOString().slice(0, 10) : null;
+};
+// "20 December", "20 tarikh", "2 hafte baad", "after two weeks", "parso". Returns { date, rest }: the sentence without the date,
+// so its numbers are never read as a BP or a month of pregnancy. date null = a date was said but cannot be used.
+function spokenNextVisit(s, today) {
+  const none = { rest: s };
+  const [y, m] = today.split('-').map(Number);
+  const usable = match => {
+    const before = s.slice(0, match.index).split(' ').slice(-6).join(' ');
+    const after = s.slice(match.index + match[0].length).trim().split(' ').slice(0, 4).join(' ');
+    return !NOT_A_VISIT.test(before) && !/^(?:ko |ke |mein |the )?(?:delivery|due|delivered|born)\b/.test(after) && !/\b(?:aayi|aaya|gayi|gaya) (?:thi|tha)\b/.test(after);
+  };
+  const cut = match => `${s.slice(0, match.index)} ${s.slice(match.index + match[0].length)}`.replace(/\s+/g, ' ').trim();
+  const day = s.match(new RegExp(`\\b(\\d{1,2})(?: (?:st|nd|rd|th))?(?: of)? ${MONTH}\\b`)), named = day ?? s.match(new RegExp(`\\b${MONTH} (\\d{1,2})\\b(?! by\\b)`));
+  if (named) {
+    const [d, name] = day ? [Number(day[1]), day[2]] : [Number(named[2]), named[1]];
+    if (!usable(named)) return { rest: cut(named) };
+    const month = MONTHS.findIndex(x => x.startsWith(name.slice(0, 3)));
+    let date = realDate(y, month, d);
+    // January said in December is next January; "2 December" said on the 12th is the past.
+    if (date && date < today) date = month + 1 < m ? realDate(y + 1, month, d) : null;
+    return date === today ? { rest: cut(named) } : { date, rest: cut(named) };
+  }
+  const dayOnly = s.match(/\b(\d{1,2})(?: (?:st|nd|rd|th))? (?:tarikh|tareekh|tariq|tarik|date)\b/) ?? (COMING_BACK.test(s) ? s.match(/\bon (?:the )?(\d{1,2})(?: (?:st|nd|rd|th))?\b(?! (?:by|over|tablets?)\b)/) : null);
+  if (dayOnly) {
+    if (!usable(dayOnly)) return { rest: cut(dayOnly) };
+    const d = Number(dayOnly[1]);
+    let date = realDate(y, m - 1, d);
+    if (!date || date <= today) date = realDate(m === 12 ? y + 1 : y, m % 12, d);
+    return { date, rest: cut(dayOnly) };
+  }
+  const UNIT = '(din|days?|hafte|hafta|weeks?|mahine|mahina|months?)';
+  const span = s.match(new RegExp(`\\b(\\d{1,2}|a|an|ek|next|agle|agla) ${UNIT} (?:ke |ka )?(?:baad|later|mein|bad)\\b`)) ??
+    s.match(new RegExp(`\\bafter (\\d{1,2}|a|an) ${UNIT}\\b`)) ??
+    (COMING_BACK.test(s) ? s.match(new RegExp(`\\b(?:in|within) (\\d{1,2}|a|an) ${UNIT}\\b(?! (?:pregnan|of)\\w*)`)) ?? s.match(/\b(next|agle|agla) (week|weeks|hafte|hafta|month|mahine)\b/) : null);
+  if (span && usable(span)) {
+    const n = Number(span[1]) || 1;
+    return { date: /^m/.test(span[2]) ? addMonths(today, n) : addDays(today, n * (/^d/.test(span[2]) ? 1 : 7)), rest: cut(span) };
+  }
+  const second = s.match(/\bday after tomorrow\b/) ?? (COMING_BACK.test(s) ? s.match(/\bparso\b/) : null);
+  if (second && usable(second)) return { date: addDays(today, 2), rest: cut(second) };
+  return none;
+}
+
 function bloodPressure(s) {
   const out = {};
   const pairs = [...s.matchAll(/(?<=^|\s)(\d{2,3})\s+(?:by|over|bata)\s+(\d{2,3})(?=\s|$)/g)];
@@ -91,11 +150,12 @@ const STRAY = /(?<![\d.])(\d{2,3})(?![\d.])(?!\s+(?:kgs?|kilos?|kilograms?|gram|
 function hasStrayBp(s, f) {
   if (f.bpMentioned || /\bbp\b/.test(s)) return false;
   // Set aside numbers that have their own label; whatever is left over is unexplained.
-  const rest = s.replace(/\b(?:sugar|pulse|temperature|bukhar|hb|hemoglobin|haemoglobin|vajan|wajan|wazan|weight|ward)(?:\s+(?!pe\b)[a-z]+){0,2}\s+\d+(?:\.\d+)?/g, ' ');
+  const rest = s.replace(/\b(?:sugar|pulse|temperature|temp|bukhar|fever|jvara|hb|hemoglobin|haemoglobin|vajan|wajan|wazan|weight|ward)(?:\s+(?!pe\b)[a-z]+){0,2}\s+\d+(?:\.\d+)?/g, ' ').replace(/\b\d+(?:\.\d+)?\s+(?:degrees?|fever|bukhar)\b/g, ' ');
   return [...rest.matchAll(STRAY)].some(m => Number(m[1]) >= 60 && Number(m[1]) <= 250);
 }
 
-export function extract(s, today) {
+export function extract(sentence, today) {
+  const { date, rest: s } = spokenNextVisit(sentence, today);
   const f = bloodPressure(s);
   if (hasStrayBp(s, f)) f.bpMentioned = true;
   // "140 ... upar 150" in one breath: two candidates, so ask rather than choose.
@@ -122,16 +182,27 @@ export function extract(s, today) {
     else f[field] = Number(match[1]);
   };
 
-  take('hb', s.match(new RegExp(`\\b(?:hb|hemoglobin|haemoglobin)${GAP}${NUM}`)));
+  // "Hb 6 5": a decimal point was lost on the way. Ask, never cut it to 6. Counted things ("11 5 tablets") are separate numbers.
+  const LOST_POINT = '(\\d{1,2}) (\\d)(?![\\d.])(?!\\s+(?:tablets?|goli|goliyan|iron|calcium|ors|mahine|mahina|months?|din|days?|hafte|hafta|weeks?|saal|years?|baje|baar|times?|ward|by|over)\\b)';
+  const lost = label => new RegExp(`\\b(?:${label})${GAP}${LOST_POINT}`).test(s);
+  if (lost('hb|hemoglobin|haemoglobin')) unclear.push('hb');
+  else take('hb', s.match(new RegExp(`\\b(?:hb|hemoglobin|haemoglobin)${GAP}${NUM}`)));
 
   const gramsOnly = s.match(/(?<![\d.])(\d{4})\s+(?:grams?|gm|g)\b/) || s.match(/\b(?:weight|vajan|wajan|wazan)\s+(?:[a-z]+\s+){0,2}(\d{3})\s+(?:grams?|gm|g)\b/);
   const kiloGram = s.match(new RegExp(`${NUM}\\s+(?:${KILO})\\s+(?:aur\\s+)?(\\d{2,3})\\s+(?:gram|grams|gm|g)\\b`));
   if (kiloGram) f.weight_kg = Math.round((Number(kiloGram[1]) + Number(kiloGram[2]) / 1000) * 1000) / 1000;
   else if (gramsOnly) f.weight_kg = Number(gramsOnly[1]) / 1000;
+  else if (lost('weight|vajan|wajan|wazan') || new RegExp(`(?<!ward )(?<![\\d.])\\b\\d{1,2} \\d (?:${KILO})\\b`).test(s)) unclear.push('weight_kg');
   else take('weight_kg', s.match(new RegExp(`${NUM}\\s+(?:${KILO})\\b`)) ||
     s.match(new RegExp(`\\b(?:weight|vajan|wajan|wazan)${GAP}${NUM}`)));
 
-  const months = s.match(/(?<![\d.])(\d+(?:\.\d+)?)\s+(?:mahine|mahina|mahino|months?|tingalu)\b(?!\s+(?:pehle|pahle|baad|se|ago)\b)/);
+  // "Rekha ka baby 1 month ka" is the baby's age, not a pregnancy.
+  const babyAge = /\b(baby|newborn|navjaat|bachcha|bachchi|bachche|child)\b/.test(s) && !/\b(pregnant|pregnancy|anc|garbhvati|garbhwati)\b/.test(s);
+  // Said right beside the baby ("baby 5 din ka", "5 days old"), so "next visit in 5 days" is never an age.
+  const age = babyAge && (s.match(/\b(?:baby|newborn|navjaat|bachcha|bachchi|bachche)(?:\s+(?:is|s|ka|ki|abhi|now|only))*\s+(\d+)\s+(din|days?|hafte|hafta|weeks?|mahine|mahina|months?)\b(?!\s+(?:pehle|pahle|baad|ago|ke|later|mein|late)\b)/) ||
+    s.match(/\b(\d+)\s+(din|days?|hafte|hafta|weeks?|mahine|mahina|months?)\s+(?:ka|ki|old)\b/));
+  if (age) f.baby_age_days = Number(age[1]) * (/^d/.test(age[2]) ? 1 : /^[hw]/.test(age[2]) ? 7 : 30);
+  const months = !babyAge && s.match(/(?<![\d.])(\d+(?:\.\d+)?)\s+(?:mahine|mahina|mahino|months?|tingalu)\b(?!\s+(?:pehle|pahle|baad|se|ago)\b)/);
   if (months) f.months_pregnant = Number(months[1]);
   if (unclear.length) f.unclear = unclear;
 
@@ -152,17 +223,26 @@ export function extract(s, today) {
   else if ((/\b(pregnant|pregnancy|anc|garbhvati|garbhwati)\b/.test(s) && !/\b(not|never) pregnant\b|\b(pregnant|garbhvati|garbhwati) (nahi|nai)\b/.test(s)) || f.months_pregnant != null) f.visit_type = 'ANC';
   else if (/\b(newborn|navjaat|baby)\b/.test(s)) f.visit_type = 'newborn';
 
+  const { found, denied } = findSymptoms(s);
+  if (found.length) f.symptoms = found;
+  if (denied.length) f.noSymptoms = denied;
+  // "Pooja's baby is moving less" is still about the pregnancy.
+  if (found.includes('moves_less') && f.visit_type === 'newborn') delete f.visit_type;
+
   const day = WEEKDAYS.find(([, re]) => isFollowUpDay(s, re));
-  if (day) f.follow_up_date = nextWeekday(today, day[0]);
+  if (date) f.follow_up_date = date;
+  else if (date === null) f.dateUnclear = true;
+  else if (day) f.follow_up_date = nextWeekday(today, day[0]);
   else if (/\b(kal|tomorrow)\b/.test(s) && /\b(check ?up|follow ?up|agla|agli|aana|jaana|next)\b/.test(s)) f.follow_up_date = addDays(today, 1);
 
   return f;
 }
 
 // True when the sentence carries any health information.
-export const hasHealthInfo = f => Object.keys(f).some(k => k !== 'notGiven');
+const ASIDE = ['notGiven', 'noSymptoms', 'dateUnclear'];
+export const hasHealthInfo = f => Object.keys(f).some(k => !ASIDE.includes(k));
 // Health data other than a date, used to tell a visit apart from a question or command.
-export const hasCareData = f => Object.keys(f).some(k => k !== 'follow_up_date' && k !== 'notGiven');
+export const hasCareData = f => Object.keys(f).some(k => k !== 'follow_up_date' && !ASIDE.includes(k));
 
 export const isNo = s => /\b(nahi|nahin|nai|no|not|galat|wrong|incorrect)\b/.test(s);
 
@@ -179,10 +259,26 @@ export const isYes = s => {
 export const isCancel = s => !/\b(not|never) ((want|going|to|please) ){0,3}(cancel|delete|discard)/.test(s) && !/\b(cancel|hata|chhod|chod|rehne) (\w+ )?(mat|nahi)\b|\bmat (cancel|hata)/.test(s) &&
   /\b(cancel|radd|rad kar|rehne do|rehne 2|chhod do|chod do|chhod 2|chod 2|hata do|hata 2)\b|\b(delete|discard)( (this|that|the|it|whole|visit|entry|record))*$/.test(s);
 
+// "BP nahi liya", "weight not taken": she says it was not measured, so it is not asked again.
+export const declined = (s, label) => new RegExp(`\\b(?:${label})\\b(?:\\s+[a-z]+){0,2}?\\s+(?:nahi|nai|not)\\b|\\b(?:not|nahi)\\s+(?:[a-z]+\\s+){0,3}?(?:${label})\\b`).test(s);
+
 export const isSkip = s => /\b(not know|not sure|not (taken|measured|checked|take|measure|check|available|remember)|no idea|leave it|pata nahi|nahi pata|nahi (liya|kiya|dekha|napa|mila)|skip)\b/.test(s);
 
+// Words that make a sentence a question about the list, not a visit.
+const ASKING = /\b(who|whom|where|what|which|kaun|kis|kisko|kiske|kiska|kahan|list|schedule|plan|homes?|houses?|visits)\b/;
 export const questionType = s => {
-  if (/\btomorrow\b/.test(s) && /\b(who|whom|where|schedule|list|visits|follow ?ups)\b/.test(s)) return 'followups';
+  // "help", "what can I say", "aap kya kar sakte ho".
+  if (/^(?:please )?(?:help|madad|sahayata)(?: (?:me|please|karo|chahiye|beku|madi|kar 2|kijiye))*$/.test(s) ||
+    /^(?:what|how) (?:can|should|do) (?:i|you) (?:do|say|ask|speak|use)\b(?: (?:it|this|here))?$/.test(s) || /^(?:aap |main |mujhe |yahan )?kya(?: kya)? (?:kar sakt[ei]|bol sakt[ei]|bolna|bolun|boloon|bolu|poochh? sakt[ei])(?: (?:ho|hai|hain|hoon|hun))?$/.test(s) || /^what (?:say|to say)$/.test(s)) return 'help';
+  // "nanna monthly report ready maadu", "meri report dikhao"; a lab or blood report is something else.
+  if (/\b(report|riport|repot|varadi|claim|klaim|klem)\b/.test(s) && !/\b(lab|blood|test|khoon|rakta|scan)\b/.test(s)) return 'report';
+  if (/\b(high ?risk|khatra|khatre|danger|apaya)\b/.test(s) && /\b(who|whom|which|list|show|kaun|kis|kisko|kiske|kiska|kitne|how many)\b/.test(s)) return 'highrisk';
+  if (/\b(referrals?|refer)\b/.test(s) && /\b(baaki|baki|pending|kitne|kitna|how many|who|whom|which|kaun|kiska|kiske|list|left|needs?)\b/.test(s)) return 'referrals';
+  if (/\b(baaki|baki|overdue|missed|miss|chhoot|chhut|reh gay[aie]|rah gay[aie])\b/.test(s) && /\b(kaun|kiske|kis|kiska|who|whom|which|visits?|ghar|homes?)\b/.test(s)) return 'overdue';
+  if (/\b(today|aaj)\b/.test(s) && ASKING.test(s)) return 'today';
+  if (/\banm\b/.test(s) && /\b(dekh|dekha|dekhi|saw|seen|checked|examined)\b/.test(s) && !/\b(not|nahi|nai|never)\b/.test(s)) return 'seen';
+  if (/\btomorrow\b/.test(s) && (ASKING.test(s) || /\bfollow ?ups\b/.test(s))) return 'followups';
+  if (/\bkal\b/.test(s) && /\b(kis|kisko|kiske|kiska|kaun|kahan|list)\b/.test(s)) return 'followups';
   if (/\bwho\b.*\b(visit|see)\b|\btomorrow s? ?visits?\b|\bvisits? tomorrow\b/.test(s) || /\bkiske (paas|yahan|ghar)\b/.test(s) || /\bkal\b.*\b(kiske|kis|kaun)\b/.test(s)) return 'followups';
   if (/\b(kitna kaam|kitne visit|kitni visit|kitna visit|how many visits|total visits)\b/.test(s) || (/\bthis month\b/.test(s) && /\b(visits|count|work|total|how)\b/.test(s))) return 'month';
   if (/\breferred\b|\brefer (kar )?(diya|kiya|ho gaya)\b/.test(s) && !/\b(not|nahi|nai|never)\b/.test(s)) return 'referred';
