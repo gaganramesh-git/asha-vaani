@@ -24,16 +24,17 @@ SLIDES = [
   "2. Two patients share that name, so the app asks: “Ward teen wali ya ward paanch wali?”",
   "3. It reads the number back: “BP ek sau chalis by nabbe. Sahi hai?”",
   "4. She corrects it: “Nahi, upar wala ek sau pachas.” Only that number changes. 140 is crossed out, 150 is shown, 90 stays.",
-  "5. A red alert shows for danger signs: in pregnancy, an upper BP of 140 or more or a lower BP of 90 or more; Hb below 7; newborn under 2.5 kg. “Aaj hi ANM ko refer karein.”",
+  "5. A red alert shows for danger signs: in pregnancy, an upper BP of 140 or more or a lower BP of 90 or more; Hb below 7; newborn under 2.5 kg; or a symptom she says, such as bleeding or fits. “Aaj hi ANM ko refer karein.”",
   "6. A plain “haan” saves it. She can ask “Kal kiske paas jaana hai?” for tomorrow's follow-ups.",
   "If the mic fails, a text box runs the same flow."], ""),
  ("What works today, and what our own testing taught us", [
-  "Working prototype: starts with one Docker command and no keys. Also live in the browser, with a How to use page in Hindi and English. 68 automated tests.",
+  "Working prototype: starts with one Docker command and no keys. Also live in the browser, with a How to use page in Hindi, English and Kannada. 134 automated tests and 32 browser checks.",
   "Our first real voice tests failed usefully. Chrome heard “BP 140 by 90” as “pe one ninety”, and the app dropped it.",
   "Now a number that sounds like a lost BP makes the app ask again. It does not guess.",
   "A separate safety review found cases where another patient's numbers, or a value she had rejected, could be saved. Each became a test and was fixed.",
   "The app asks again when a value is missing, impossible or given two ways, and needs a plain “haan” to save.",
   "A new patient's ward and pregnancy are asked, never guessed. In our tests, refused medicine and another person's reading are kept out of her record.",
+  "New for the finale: overdue homes come first; a missing BP or baby weight is asked for once; a danger sign goes to the ANM by WhatsApp or SMS and is tracked until she sees the patient; the month's visits print as a claim sheet.",
   "Not yet tested: ASHA workers, noisy homes, strong dialects and low-cost phones."], ""),
  ("Who it is for, and how many", [
   "Primary users: ASHAs. India has 10.40 lakh+ (Government factsheet, 2026).",
@@ -41,7 +42,7 @@ SLIDES = [
   "Also helped: ANMs, who should hear about danger signs sooner, and the families being visited.",
   "First pilot: one block in Karnataka, about 150 ASHAs serving about 1.5 lakh people and 2,400 births a year (estimates).",
   "How we estimated: 150 ASHAs × 1,000 people × Karnataka's birth rate of 16.2 per 1,000 (SRS 2021, whole state).",
-  "Languages today: Hindi-English, with an English switch. Kannada is not supported yet and must be built before this pilot."], "Sources: IANS on Government factsheet, 20 Sep 2026; NHSRC Annual ASHA Update 2020-21; South First, 12 May 2025 (SRS 2021)."),
+  "Languages today: Hindi-English, English, and a first Kannada version that a native speaker is checking. Kannada must be field-tested before this pilot."], "Sources: IANS on Government factsheet, 20 Sep 2026; NHSRC Annual ASHA Update 2020-21; South First, 12 May 2025 (SRS 2021)."),
  ("What already exists, and how we differ", [
   "Today's default: paper registers, plus official apps filled in by typing.",
   "Sakhi: a solo developer's Hindi voice-to-form tool for ASHAs, with danger flags. Its author says it is not deployed, and its voice step needs a workstation.",
@@ -58,7 +59,7 @@ SLIDES = [
   "Next options to test: Bhashini (Government of India, Hindi speech to text; API use is for proof of concept, production needs a paid plan) and Chrome's on-device recognition.",
   "Privacy: visit records stay in the browser on her device. Speech audio does leave it. Real use would need consent and stronger storage."], "Sources: MDN; Twilio, 2020; Wispr Flow and Bhashini API docs; Google Cloud pricing page."),
  ("Launch plan: one block first, then district by district", [
-  "Before launch: build Kannada, test with 5 to 10 ASHAs, and get the danger thresholds checked by a medical officer.",
+  "Before launch: field-test the Kannada, test with 5 to 10 ASHAs, and get the danger thresholds checked by a medical officer.",
   "Step 1: sign-off from the block health officer, agreeing what can replace a handwritten entry. A printable register page is planned for this.",
   "Step 2: train ASHAs at their monthly meetings through ASHA facilitators.",
   "Step 3: run for 3 months and measure against our targets. Use only with ASHAs' consent.",
@@ -77,7 +78,7 @@ SLIDES = [
   "Trust: ASHAs in Haryana protested an app with location tracking in 2021. ASHA Vaani does not track location.",
   "Speech is weaker with noise and strong dialects, and can drop a word without a trace. Read-back reduces this but does not remove it.",
   "Flags only catch what she says aloud. They support her judgement and never replace it.",
-  "Next: Kannada, offline voice drafts, a printable register page, and sync with government systems."], "Source: New Lines, 31 Mar 2026."),
+  "Next: fuller Kannada, offline voice drafts, a printable register page, accounts with a supervisor view, and sync with government systems."], "Source: New Lines, 31 Mar 2026."),
 ]
 CSS = """
 @page { size: 1280px 720px; margin: 0 }

@@ -1,7 +1,7 @@
 // Turns what speech recognition returns (Devanagari, Roman, number words) into one Roman form.
 
 // Index = value. Alternatives separated by "|"; the first spelling is used for read-back.
-const HINDI = ('shunya ek do teen chaar|char paanch|panch chhe|che|chhah|chah|cheh saat|sat aath|ath nau das ' +
+const HINDI = ('shunya ek do teen chaar|char paanch|panch chhe|che|chhah|chah|cheh|chh saat|sat aath|ath nau das ' +
   'gyarah barah terah chaudah pandrah solah satrah atharah unnis bees|bis ikkis bais teis chaubis pachees|pachis ' +
   'chhabbis sattais atthais untees tees|tis ikattis battis taintis chauntis paintis chhattis saintis adtis untalis ' +
   'chalis|chaalis|chalees iktalis bayalis taintalis chawalis paintalis chhiyalis saintalis adtalis unchas ' +
@@ -30,6 +30,11 @@ const DEVANAGARI_WORDS = {
   'वार्ड': 'ward', 'वाली': 'wali', 'वाला': 'wala', 'ऊपर': 'upar', 'उपर': 'upar', 'नीचे': 'neeche', 'रेफर': 'refer', 'कर': 'kar', 'दिया': 'diya',
   'शून्य': 'shunya', 'एक': 'ek', 'दो': 'do', 'तीन': 'teen', 'चार': 'chaar', 'पांच': 'paanch', 'पाँच': 'paanch', 'छह': 'chhe', 'छः': 'chhe', 'छे': 'chhe', 'सात': 'saat', 'आठ': 'aath', 'नौ': 'nau', 'दस': 'das',
   'ग्यारह': 'gyarah', 'बारह': 'barah', 'बीस': 'bees', 'पच्चीस': 'pachees', 'तीस': 'tees', 'पैंतीस': 'paintis', 'चालीस': 'chalis', 'पैंतालीस': 'paintalis', 'पचास': 'pachas', 'पचपन': 'pachpan', 'साठ': 'saath', 'पैंसठ': 'painsath', 'सत्तर': 'sattar', 'पचहत्तर': 'pachhattar', 'अस्सी': 'assi', 'पचासी': 'pachasi', 'नब्बे': 'nabbe', 'पचानवे': 'pachanve', 'सौ': 'sau',
+  'बाद': 'baad', 'हफ्ते': 'hafte', 'हफ़्ते': 'hafte', 'हफ्ता': 'hafta', 'तारीख': 'tarikh', 'परसों': 'parso', 'विज़िट': 'visit', 'विजिट': 'visit', 'आना': 'aana',
+  'जनवरी': 'january', 'फरवरी': 'february', 'मार्च': 'march', 'अप्रैल': 'april', 'मई': 'may', 'जून': 'june', 'जुलाई': 'july', 'अगस्त': 'august', 'सितंबर': 'september', 'अक्टूबर': 'october', 'नवंबर': 'november', 'दिसंबर': 'december',
+  'में': 'mein', 'चक्कर': 'chakkar', 'उल्टी': 'ulti', 'खांसी': 'khansi', 'खाँसी': 'khansi', 'पीला': 'peela', 'पीली': 'peeli', 'पीले': 'peele',
+  'खून': 'khoon', 'ख़ून': 'khoon', 'दूध': 'doodh', 'पानी': 'paani', 'बुखार': 'bukhar', 'बुख़ार': 'bukhar', 'मदद': 'madad',
+  'खतरा': 'khatra', 'ख़तरा': 'khatra', 'किसको': 'kisko', 'दिन': 'din',
   'रद्द': 'cancel', 'कैंसल': 'cancel', 'कैंसिल': 'cancel',
   // Chrome often writes spoken English numbers and words in Devanagari.
   'ज़ीरो': 'zero', 'जीरो': 'zero', 'वन': 'one', 'टू': 'two', 'थ्री': 'three', 'फोर': 'four', 'फ़ोर': 'four', 'फाइव': 'five', 'फ़ाइव': 'five', 'सिक्स': 'six', 'सेवन': 'seven', 'एट': 'eight', 'नाइन': 'nine', 'टेन': 'ten',
@@ -61,23 +66,116 @@ function transliterate(word) {
   return out;
 }
 
+// ---------- Kannada ----------
+// Kannada script becomes Roman letters, then the words below become the English words the engine already knows.
+// First draft: a native speaker checks these (docs/finale-goal.md, gate G9), and every miss becomes a test.
+const KN_CONSONANTS = { ಕ:'k',ಖ:'kh',ಗ:'g',ಘ:'gh',ಙ:'n',ಚ:'ch',ಛ:'chh',ಜ:'j',ಝ:'jh',ಞ:'n',ಟ:'t',ಠ:'th',ಡ:'d',ಢ:'dh',ಣ:'n',ತ:'t',ಥ:'th',ದ:'d',ಧ:'dh',ನ:'n',
+  ಪ:'p',ಫ:'ph',ಬ:'b',ಭ:'bh',ಮ:'m',ಯ:'y',ರ:'r',ಱ:'r',ಲ:'l',ವ:'v',ಶ:'sh',ಷ:'sh',ಸ:'s',ಹ:'h',ಳ:'l',ೞ:'l' };
+const KN_VOWELS = { ಅ:'a',ಆ:'a',ಇ:'i',ಈ:'i',ಉ:'u',ಊ:'u',ಋ:'ri',ಎ:'e',ಏ:'e',ಐ:'ai',ಒ:'o',ಓ:'o',ಔ:'au' };
+const KN_MATRAS = { 'ಾ':'a','ಿ':'i','ೀ':'i','ು':'u','ೂ':'u','ೃ':'ri','ೆ':'e','ೇ':'e','ೈ':'ai','ೊ':'o','ೋ':'o','ೌ':'au' };
+function transliterateKannada(word) {
+  let out = '';
+  const chars = [...word];
+  chars.forEach((c, i) => {
+    if (KN_CONSONANTS[c]) {
+      out += KN_CONSONANTS[c];
+      const next = chars[i + 1];
+      if (!next || (!KN_MATRAS[next] && next !== '್')) out += 'a';
+    } else out += KN_VOWELS[c] ?? KN_MATRAS[c] ?? (c === 'ಂ' ? 'n' : c === 'ಃ' ? 'h' : '');
+  });
+  return out;
+}
+const KN_WORDS = new Map(Object.entries({
+  bipi: 'bp', bai: 'by', ovar: 'over', himoglobin: 'hemoglobin', echbi: 'hb', tuka: 'weight', keji: 'kg', kiji: 'kg', kilo: 'kilo', payint: 'point', vard: 'ward',
+  tingalu: 'months', tingala: 'months', garbhini: 'pregnant', magu: 'baby', maguvige: 'baby', maguvina: 'baby', lasike: 'vaccine',
+  airan: 'iron', kabbina: 'iron', kyalshiyam: 'calcium', matre: 'tablet', matregalu: 'tablets', kotte: 'gave', kottide: 'gave', kottiddene: 'gave', kottidini: 'gave',
+  kottilla: 'not given', tegedukondilla: 'not taken', nodilla: 'not taken', gottilla: 'not know',
+  haudu: 'yes', houdu: 'yes', sari: 'correct', sariyagide: 'correct', illa: 'no', tappu: 'wrong', raddu: 'cancel', kyansal: 'cancel', kensal: 'cancel',
+  melinadu: 'upper', melina: 'upper', mele: 'upper', kelaginadu: 'lower', kelagina: 'lower', kelage: 'lower',
+  nale: 'tomorrow', yaru: 'who', yara: 'who', hogabeku: 'go', manege: 'home', nodidaru: 'saw', nodiddare: 'saw', nodidru: 'saw',
+  // Helper verbs that only mean "did": dropped, so they are never taken for a name.
+  madide: '', madidini: '', madiddene: '', madidevu: '',
+  sariyilla: 'wrong', alla: 'no', sistar: 'anm', rephar: 'referred', refar: 'referred',
+  bhanuvara: 'sunday', somavara: 'monday', mangalavara: 'tuesday', budhavara: 'wednesday', guruvara: 'thursday', shukravara: 'friday', shanivara: 'saturday',
+  // Wards: "ward nanbar 3", "murane ward" (third ward), "3ne ward".
+  nanbar: 'number', sankhye: 'number', ne: '', modalane: '1', ondane: '1', eradane: '2', murane: '3', nalkane: '4', aidane: '5', arane: '6', elane: '7', entane: '8', onbattane: '9', hattane: '10',
+  modalanedu: '1', eradanedu: '2', muranedu: '3', nalkanedu: '4', aidanedu: '5',
+  // What was done.
+  gulige: 'tablet', pholik: 'folic', asid: '', kyalsiyan: 'calcium', kyalsiyam: 'calcium', pyarasitamal: 'paracetamol', chuchchumaddu: 'vaccine', injekshan: 'vaccine',
+  poliyo: 'polio', bisiji: 'bcg', tibi: 'tb', hani: '', hakide: 'gave', hakiddene: 'gave', hakidevu: 'gave',
+  basuri: 'pregnant', herige: 'delivery', herigeya: 'delivery', nantara: 'ke baad', navajata: 'newborn', shishu: 'baby',
+  nodide: 'checked', nodiddene: 'checked', parikshe: '', parishile: '',
+  dinagalu: 'days', vara: 'weeks', bittu: 'baad', bali: 'baad', dina: 'days', dinada: 'days', varada: 'weeks',
+  indu: 'today', yarannu: 'who', yarige: 'who', nodabeku: 'see', repharal: 'referral', ulididdare: 'left',
+  mundina: 'next', tapasane: 'checkup', eshtu: 'how many', bheti: 'visits', bhetigalu: 'visits',
+    sonne: 'zero', ondu: 'one', eradu: 'two', muru: 'three', nalku: 'four', aidu: 'five', aru: 'six', elu: 'seven', entu: 'eight', onbattu: 'nine', hattu: 'ten',
+  halu: 'milk', sahaya: 'help', enu: 'what', helabeku: 'say',
+  janavari: 'january', phebravari: 'february', march: 'march', epril: 'april', me: 'may', jun: 'june', julai: 'july', agast: 'august', agastu: 'august', septembar: 'september', aktobar: 'october', navembar: 'november', disembar: 'december', septenbar: 'september', navenbar: 'november', disenbar: 'december',
+  ippattu: 'twenty', muvattu: 'thirty', nalavattu: 'forty', aivattu: 'fifty', aravattu: 'sixty', eppattu: 'seventy', enbattu: 'eighty', tonbattu: 'ninety',
+  nuru: 'hundred', nura: 'hundred',
+}));
+// Joined numbers: "nalavattaidu" is forty + five.
+const KN_TENS = { ippatt: 20, muvatt: 30, nalavatt: 40, aivatt: 50, aravatt: 60, eppatt: 70, enbatt: 80, tonbatt: 90 };
+const KN_UNITS = { ondu: 1, eradu: 2, muru: 3, nalku: 4, aidu: 5, aru: 6, elu: 7, entu: 8, onbattu: 9 };
+function kannadaNumber(w) {
+  const m = w.match(/^(ippatt|muvatt|nalavatt|aivatt|aravatt|eppatt|enbatt|tonbatt)(?:[aiu])?(ondu|eradu|muru|nalku|aidu|aru|elu|entu|onbattu)$/);
+  return m ? String(KN_TENS[m[1]] + KN_UNITS[m[2]]) : null;
+}
+// "aruvare": six and a half.
+const kannadaHalf = w => { const m = w.match(/^(ondu|eradu|muru|nalku|aidu|aru|elu|entu|onbattu|hattu)vare$/); return m ? String((KN_UNITS[m[1]] ?? 10) + 0.5) : null; };
+// "-illa" ends a Kannada "did not" verb: "kodalilla" (did not give). Mapped words above win.
+// Word stems with many endings: "garbhiniyagiddare" (is pregnant), "matregalannu" (the tablets), "maguvige" (to the baby).
+const KN_STEMS = [['garbhini', 'pregnant'], ['matre', 'tablet'], ['gulige', 'tablet'], ['lasike', 'vaccine'], ['maguv', 'baby'], ['kottidd', 'gave']];
+const knStem = w => KN_STEMS.find(([stem]) => w.startsWith(stem))?.[1];
+// "-alla" means "is not": "garbhiniyalla" is not pregnant, never pregnant.
+const knNot = w => (w.length > 4 && w.endsWith('alla') && knStem(w) ? `not ${knStem(w)}` : null);
+// "is not drinking", "is not moving": the verb must survive, or a danger sign reads as "not given".
+const knVerbNot = w => (/^kudiy\w*illa$/.test(w) ? 'not drinking' : /^al(u|la)g\w*illa$/.test(w) ? 'not moving' : /^nil\w*illa$/.test(w) ? 'not stopping' : null);
+const knWord = w => KN_WORDS.get(w) ?? knVerbNot(w) ?? kannadaNumber(w) ?? kannadaHalf(w) ?? knNot(w) ?? (w.length >= 6 && w.endsWith('illa') ? 'not given' : knStem(w) ?? w);
+const kannadaToRoman = raw => String(raw).normalize('NFC')
+  .replace(/[೦-೯]/g, d => '೦೧೨೩೪೫೬೭೮೯'.indexOf(d))
+  .replace(/ಎ[\s\u200c]*ಎನ್[\s\u200c]*ಎಂ/g, ' anm ')
+  .replace(/ಒ[\s\u200c]*ಆರ್[\s\u200c]*ಎಸ್/g, ' ors ')
+  .replace(/[\u0C80-\u0CFF]+/g, w => ` ${transliterateKannada(w)} `)
+  .replace(/\bh?ech[\s\u200c]*bi\b/gi, 'echbi')
+  .replace(/[a-z]+/gi, w => knWord(w.toLowerCase()));
+
+// How browsers write the decimal point when it is spoken.
+const POINT = new Set('point points pt dot decimal bindu paint pvoint poynt payint payinta payant'.split(' '));
+const SOUNDS_LIKE = { to: 2, too: 2, for: 4, ate: 8 };   // "2 point to kg"; used only beside a point
+
+// Safari writes a spoken 6.5 as "6. 5", "6, 5" or "6,5". Join it only where one decimal is expected:
+// after Hb or weight, before kg, or when it is the whole answer. "Hb 11, 5 tablets" stays two numbers.
+const COUNTED = 'tablets?|goli|goliyan|iron|calcium|ors|mahine|mahina|months?|din|days?|hafte|hafta|weeks?|saal|years?|baje|baar|times?|ward|by|over';
+function joinDecimal(all, whole, frac, offset, text) {
+  const before = text.slice(0, offset), after = text.slice(offset + all.length);
+  if (/\bward(?:\s+(?:no|number))?\W*$/.test(before) || new RegExp(`^\\s*(?:${COUNTED})\\b`).test(after)) return all;
+  const unit = /^\s*(?:kgs?|kilos?|kilograms?)\b/.test(after);
+  const labelled = /\b(?:hb|hemoglobin|haemoglobin|weight|weighs|weighed|vajan|wajan|wazan)\D*$/.test(before);
+  const alone = !/\d/.test(before + after) && (before + after).trim().split(/\s+/).length <= 3;
+  if (frac.length > 1 && /\s/.test(all) && !unit) return all;
+  return unit || labelled || alone ? `${whole}.${frac}` : all;
+}
+
 const isNum = t => /^\d+(\.\d+)?$/.test(t);
 const valueOf = t => (isNum(t) ? Number(t) : HINDI_VALUE.get(t) ?? EN_VALUE.get(t));
 
 // Reads one spoken number starting at tokens[i]. Returns [value, tokensUsed] or null.
 function readNumber(t, i) {
-  if (t[i] === 'dhai') return [2.5, 1];
+  if (/^a?(dhaa?i|rhai)$/.test(t[i])) return [2.5, 1];
   if (t[i] === 'dedh') return [1.5, 1];
-  if (t[i] === 'sade' || t[i] === 'saade') {
+  // saadhe = and a half, sava = and a quarter, paune = a quarter less.
+  const part = /^saa?(d|dh|rh)e$/.test(t[i]) ? 0.5 : t[i] === 'sava' ? 0.25 : t[i] === 'paune' ? -0.25 : null;
+  if (part !== null) {
     const v = valueOf(t[i + 1]);
-    return v === undefined ? null : [v + 0.5, 2];
+    return v === undefined ? null : [v + part, 2];
   }
   const isHundred = w => w === 'sau' || w === 'hundred';
   // "1 40 by 90" is how Chrome often writes "one forty by ninety".
   if ((valueOf(t[i]) === 1 || valueOf(t[i]) === 2) && /^\d{2}$/.test(t[i + 1]) && Number(t[i + 1]) >= 10 && (t[i + 2] === 'by' || t[i + 2] === 'over') && t[i - 1] !== 'ward') {
     return [valueOf(t[i]) * 100 + Number(t[i + 1]), 2];
   }
-  let value = valueOf(t[i]);
+  let value = valueOf(t[i]) ?? (POINT.has(t[i + 1]) ? SOUNDS_LIKE[t[i]] : undefined);
   let used = 1;
   if (isHundred(t[i])) value = 100;
   else if (value === undefined) return null;
@@ -99,9 +197,15 @@ function readNumber(t, i) {
       if (unit > 0 && unit < 10) { value += unit; used = 3; }
     }
   }
-  if (t[i + used] === 'point') {
-    const frac = valueOf(t[i + used + 1]);
-    if (frac !== undefined) { value = Number(`${value}.${frac}`); used += 2; }
+  if (POINT.has(t[i + used])) {
+    const frac = valueOf(t[i + used + 1]) ?? SOUNDS_LIKE[t[i + used + 1]];
+    if (frac !== undefined) {
+      value = `${value}.${frac}`; used += 2;
+      // "two point two five kg": the second digit belongs to the decimal only when the unit or the end follows.
+      const more = valueOf(t[i + used]);
+      if (frac < 10 && more < 10 && Number.isInteger(more) && (!t[i + used + 1] || /^(kgs?|kilos?|kilograms?)$/.test(t[i + used + 1]))) { value += more; used++; }
+      value = Number(value);
+    }
   }
   if (t[i + used] === 'and') {                                                      // "two and a half"
     const half = t[i + used + 1] === 'a' ? 2 : 1;
@@ -122,13 +226,15 @@ const englishWords = text => text
 // In "the upper one" and "the ward 3 one", "one" is not a number.
 const BEFORE_PRONOUN_ONE = new Set('upper lower top bottom the this that which right correct wrong first second third last next no'.split(' '));
 const isPronounOne = (t, i) => t[i] === 'one' && (BEFORE_PRONOUN_ONE.has(t[i - 1]) || isNum(t[i - 1] ?? '')) &&
-  !(valueOf(t[i + 1]) < 100) && t[i + 1] !== 'hundred' && t[i + 1] !== 'point';
+  !(valueOf(t[i + 1]) < 100) && t[i + 1] !== 'hundred' && !POINT.has(t[i + 1]);
 
 // "do" is 2, but "kar do" / "de do" is a verb. In English mode some Hindi number words are ordinary words.
 const BEFORE_VERB_DO = new Set('kar de bata rehne hata chhod chod bana likh badal kara'.split(' '));
 const ENGLISH_WORDS = new Set('do sat bis tis asi che das'.split(' '));
 
 export function normalise(raw, lang = 'hi') {
+  // Kannada is read as Roman Kannada and English, so the English rules apply after it.
+  if (lang === 'kn') { raw = kannadaToRoman(raw); lang = 'en'; }
   const clean = canonical(String(raw))
     .replace(/[०-९]/g, d => '०१२३४५६७८९'.indexOf(d))
     .replace(/बी\.?\s?पी(?![\u0900-\u097F])\.?/g, ' bp ')
@@ -142,6 +248,8 @@ export function normalise(raw, lang = 'hi') {
     .replace(/\bh\.?\s?b\b\.?/g, 'hb')
     .replace(/(\d)\s*\/\s*(\d)/g, '$1 by $2')
     .replace(/(\d)([a-z])/g, '$1 $2')
+    .replace(/\b[vw]a[zj]h?a?n\b/g, 'vajan')
+    .replace(/(?<![\d.,])(\d{1,2})\s*[.,·‧∙]\s*(\d{1,2})(?!\d)/g, joinDecimal)
     .replace(/[^a-z0-9.\s]|\.(?!\d)|(?<!\d)\./g, ' ')
     .replace(/\s+/g, ' ')
     .replace(/\bward (?:no|number|num) (?=\w)/g, 'ward ');

@@ -167,3 +167,62 @@ h1 { white-space: nowrap; } .label { padding: 9px 18px 10px; }
 #howto q { display: block; font: 700 1.1rem/1.55 var(--head); color: var(--pen); }
 .also { margin: 0 0 14px; padding: 0; list-style: none; max-width: 46em; } .also li { padding: 6px 0 3px; border-bottom: 1px solid var(--rule); }
 #start { background: var(--marigold); min-height: 64px; width: 100%; max-width: 26em; font: 800 1.35rem var(--head); border-width: 3px; } #start:hover:not(:disabled) { background: #ffb91f; }
+
+/* Kannada script */
+:lang(kn) { font-family: 'Noto Sans Kannada', 'Kannada Sangam MN', 'Tunga', var(--print); }
+.lang button { padding-inline: 11px; }
+
+/* Due list: the overdue homes come first, the lateness in bold */
+.upcoming li b { font-family: var(--print); font-weight: 700; color: var(--ink); }
+.upcoming li.late b { color: var(--pen); text-decoration: underline 2px; text-underline-offset: 4px; }
+
+/* Referral steps under a flagged visit: send from her own phone, then mark referred, then seen */
+.refer-steps { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; flex-basis: 100%; padding: 4px 0 6px; }
+.refer-steps a, .refer-steps button { min-height: 44px; display: inline-flex; align-items: center; padding: 6px 12px; font: 600 .95rem var(--print); border: 2px solid var(--ink); border-radius: 3px; color: var(--ink); text-decoration: none; background: var(--page); }
+.refer-steps .state { border: 0; color: var(--soft); font: 600 .9rem var(--print); }
+.ledger .danger .refer-steps { color: var(--ink); }
+
+/* Monthly claim sheet */
+.claim { margin-top: 14px; }
+.claim > summary { font-family: var(--head); font-weight: 800; }
+.claim table { width: 100%; border-collapse: collapse; font-size: 1rem; }
+.claim th, .claim td { border: 0; border-bottom: 1px solid var(--rule); padding: 7px 4px; text-align: left; font-weight: 600; }
+.claim td { text-align: right; font-variant-numeric: tabular-nums; font-weight: 800; color: var(--pen); width: 4em; }
+.claim tr.gap th, .claim tr.gap td { border: 0; padding: 4px; }
+.claim .print { margin-top: 8px; }
+#save-warning { position: static; }
+
+@media print {
+  body.printing-claim * { visibility: hidden; }
+  body.printing-claim #claim, body.printing-claim #claim * { visibility: visible; }
+  body.printing-claim #claim { position: absolute; inset: 0 auto auto 0; width: 100%; padding: 24px; background: #fff; }
+  body.printing-claim #claim .print { display: none; }
+}
+
+/* Three language buttons do not fit beside the label on a phone: let them take their own line. */
+@media (max-width: 899px) {
+  header { flex-wrap: wrap; row-gap: 8px; }
+  .tools { margin-left: auto; max-width: 100%; }
+  .chip { overflow-wrap: anywhere; }
+}
+
+/* Six digits (160/110) must fit on a 360 px phone: the boxes shrink with the screen, never below readable. */
+@media (max-width: 899px) {
+  #focus-value { font-size: min(2.9rem, 9.5vw); }
+}
+@media (max-height: 700px) and (max-width: 899px) {
+  .visit-open #focus-value { font-size: min(2.35rem, 9.5vw); }
+}
+
+/* A mid-visit answer, then the visit's open question on its own line */
+.ask { white-space: pre-line; }
+
+/* High-risk list: red only while someone still has to act */
+#highrisk li.waiting b { color: var(--danger); }
+body.printing-claim #claim .export { display: none; }
+.claim .print { margin-right: 8px; } .claim .export { margin: 8px 0 0; }
+
+/* Main features, one tap each. They give way while a visit is open. */
+#shortcuts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#shortcuts button { min-height: 52px; font: 700 1rem/1.3 var(--print); padding: 6px 10px; }
+.visit-open #shortcuts { display: none; }

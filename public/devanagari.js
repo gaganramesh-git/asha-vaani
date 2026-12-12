@@ -10,7 +10,7 @@ gaya:गया is:इस aapke:आपके gaye:गए upar:ऊपर neeche:�
 patient:मरीज़ naam:नाम list:लिस्ट mein:में mila:मिला naya:नया bana:बना doon:दूँ banaun:बनाऊँ awaaz:आवाज़ saaf:साफ़ aayi:आई
 thoda:थोड़ा paas:पास se:से jaankari:जानकारी mili:मिली aur:और kiya:किया theek:ठीक referral:रेफ़रल likh:लिख diya:दिया koi:कोई
 baaki:बाकी kal:कल aapko:आपको jaana:जाना follow-up:फ़ॉलोअप abhi:अभी hui:हुई kul:कुल khula:खुला pehle:पहले poora:पूरा
-cancel:रद्द hata:हटा bola:बोला kis:किस hain:हैं pregnant:गर्भवती baby:बेबी galat:गलत sirf:सिर्फ़ woh:वो anya:अन्य anc:ए एन सी tb:टी बी pnc:पी एन सी
+cancel:रद्द hata:हटा bola:बोला kis:किस lakshan:लक्षण beh:बह khansi:खाँसी daure:दौरे behoshi:बेहोशी saans:साँस dikkat:दिक्कत bukhar:बुखार chakkar:चक्कर ulti:उल्टी peela:पीला sir:सिर dard:दर्द pet:पेट dhundhla:धुंधला dikhna:दिखना chehre:चेहरे haath:हाथ par:पर sujan:सूजन paani:पानी nikalna:निकलना bachcha:बच्चा hil:हिल doodh:दूध pee:पी sharir:शरीर thanda:ठंडा sust:सुस्त delivery:डिलीवरी baad:बाद apni:अपनी aise:ऐसे poochiye:पूछिए kiske:किसके ghar:घर meri:मेरी dikhao:दिखाओ hafte:हफ्ते agle:अगले thi:थी report:रिपोर्ट taiyaar:तैयार khatre:खतरे dekhe:देखे maa:माँ alag:अलग ek:एक baat:बात rakhein:रखें rakhi:रखी date:तारीख chahiye:चाहिए wale:वाले khatra:खतरा kisi:किसी dikha:दिखा dekha:देखा ne:ने late:देर hain:हैं pregnant:गर्भवती baby:बेबी galat:गलत sirf:सिर्फ़ woh:वो anya:अन्य anc:ए एन सी tb:टी बी pnc:पी एन सी
 immunisation:टीकाकरण newborn:नवजात jab:जब tayyar:तैयार hon:हों mic:माइक dabakar:दबाकर
 sunita:सुनीता devi:देवी rekha:रेखा kumari:कुमारी meena:मीना pooja:पूजा yadav:यादव kamla:कमला
 shunya:शून्य ek:एक do:दो teen:तीन chaar:चार paanch:पाँच chhe:छह saat:सात aath:आठ nau:नौ das:दस gyarah:ग्यारह barah:बारह

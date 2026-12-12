@@ -29,6 +29,22 @@ Checked 30 Nov 2026. Sources behind the pitch deck. Numbers we worked out oursel
 | Pilot block size | ≈150 ASHAs | (estimate) — a typical rural block, our assumption | — |
 | Pilot population | ≈1.5 lakh people | (estimate) 150 ASHAs × 1,000-per-ASHA norm | — |
 | Pilot births per year | ≈2,400 | (estimate) 1.5 lakh × 16.2 / 1,000 (Karnataka state-wide rate; rural rate may differ) | — |
+| Newborn home visits (HBNC) | days 3, 7, 14, 21, 28, 42 | https://hbnc-hbyc.mohfw.gov.in/about/hbnc | current |
+
+## Danger symptoms said in words (`public/symptoms.js`, checked 12 Dec 2026)
+
+| Symptom | Source |
+|---|---|
+| Mother: bleeding, headache, blurred vision, swelling of face or hands, fever (100.4 F or more), belly pain, trouble breathing, baby moving less, fluid leaking, dizziness or fainting | CDC, Urgent Maternal Warning Signs (15 May 2024): https://www.cdc.gov/hearher/maternal-warning-signs/index.html |
+| Fits | WHO, Pre-eclampsia ("eclampsia (seizures)"): https://www.who.int/news-room/fact-sheets/detail/pre-eclampsia ; WHO newborn page below ("fits or convulsions") |
+| Newborn: feeding problems, reduced activity, difficult breathing, fever, fits, feels cold | WHO, Newborn mortality (14 Mar 2024): https://www.who.int/news-room/fact-sheets/detail/newborn-mortality |
+| Newborn: yellow skin | NOT FULLY VERIFIED: seen only in a search summary of the Health Ministry's ASHA job aid; the file itself did not open |
+| Cough with blood | WHO, Tuberculosis: https://www.who.int/news-room/fact-sheets/detail/tuberculosis |
+| High BP after delivery, up to 6 weeks; 140/90 | CDC: https://www.cdc.gov/high-blood-pressure/about/high-blood-pressure-during-pregnancy.html |
+
+- The Health Ministry's MCP card and ASHA modules did not open or were too large to read, so these are CDC and WHO lists. A medical officer should check them against Indian guidance.
+- We flag any headache or belly pain in pregnancy unless she says "mild"; CDC and WHO say "severe". This errs towards referring.
+- Swelling elsewhere, vomiting and a plain cough are written down and read back, but are not flagged.
 
 ## Verification notes (read before using a number)
 

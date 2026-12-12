@@ -41,7 +41,7 @@ test('R1 unknown, misheard or other-ward patient is never merged into the open v
 });
 
 test('R2 a rejected value is replaced or read back again before any save', () => {
-  const hb = run('Pooja ka Hb 11 tha', 'nahi 6', 'haan');
+  const hb = run('Pooja ka Hb 11 tha, BP nahi liya', 'nahi 6', 'haan');
   assert.equal(saved(hb).hb, 6);
   assert.deepEqual(saved(hb).flags, ['severe_anaemia']);
   assert.equal(run('Pooja ka BP 120 by 80 tha', 'nahi 150', 'haan').state.visits.length, 0);

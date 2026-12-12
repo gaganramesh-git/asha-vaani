@@ -6,7 +6,11 @@
   "scripts": {
     "start": "node server.js",
     "test": "node --test",
-    "fresh-check": "node scripts/fresh-check.js"
+    "fresh-check": "node scripts/fresh-check.js",
+    "goal": "node scripts/goal.mjs",
+    "smoke": "node scripts/smoke.mjs"
   },
-  "engines": { "node": ">=20" }
+  "engines": {
+    "node": ">=20"
+  }
 }

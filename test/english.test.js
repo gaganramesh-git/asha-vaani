@@ -67,7 +67,7 @@ test('a referral goes to the patient who was named, in both languages', () => {
   for (const t of ['I have referred Pooja', 'referred Pooja', 'Pooja ko refer kar diya']) assert.deepEqual(referred(run(...two, t)), [true, false], t);
   for (const t of ['I referred her', 'refer kar diya', "I referred Rekha's baby"]) assert.deepEqual(referred(run(...two, t)), [false, true], t);
   for (const t of ['I referred her to the hospital', 'ANM ko refer kar diya']) assert.deepEqual(referred(run(...two, t)), [false, true], t);
-  const sunitas = ['Sunita ward 3 Hb 6', 'yes', 'Sunita ward 5 Hb 6', 'yes'];
+  const sunitas = ['Sunita ward 3 Hb 6, BP not taken', 'yes', 'Sunita ward 5 Hb 6, BP not taken', 'yes'];
   assert.deepEqual(referred(run(...sunitas, 'I referred Sunita')), [false, false]);
   assert.deepEqual(referred(run(...sunitas, 'I referred Sunita', 'I referred Sunita ward 3')), [true, false]);
   for (const t of ['I have not referred Pooja', 'I referred Meena', 'I referred Geeta', 'Geeta ko refer kar diya', 'Pooja ko refer nahi kar diya']) assert.deepEqual(referred(run(...two, t)), [false, false], t);

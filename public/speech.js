@@ -22,7 +22,7 @@ function browserListener(cb, lang) {
   const rec = new Recognition();
   let timer, text = '', confidence, aborted = false, ended = false, error = null;
   const stopAfter = ms => { clearTimeout(timer); timer = setTimeout(() => rec.stop(), ms); };
-  rec.lang = lang === 'en' ? 'en-IN' : 'hi-IN';
+  rec.lang = { en: 'en-IN', kn: 'kn-IN' }[lang] ?? 'hi-IN';
   rec.continuous = true;
   rec.interimResults = true;
   rec.maxAlternatives = 3;
@@ -118,7 +118,7 @@ export function speak(text, done = () => {}, lang = 'hi') {
   const voice = voices.find(v => v.lang.toLowerCase().replace('_', '-') === `${lang}-in`) ?? voices.find(v => v.lang.toLowerCase().startsWith(lang));
   if (!voice) return done(); // no voice for this language on the device: the reply stays on screen
   synth.cancel();
-  const utterance = new SpeechSynthesisUtterance(lang === 'en' ? text : toSpeech(text));
+  const utterance = new SpeechSynthesisUtterance(lang === 'hi' ? toSpeech(text) : text);
   Object.assign(utterance, { voice, lang: voice.lang, rate: 1 });
   let finished = false;
   const finish = () => { if (!finished) { finished = true; clearTimeout(timer); done(); } };
