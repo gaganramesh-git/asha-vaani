@@ -205,6 +205,9 @@ try {
   const first = await a.evaluate(`${HELPERS} const r = []; for (const l of ['hi', 'en', 'kn']) { if (document.querySelector('[data-lang="' + l + '"]')) { await lang(l); r.push(!$('howto').hidden && !overflow()); } } return r;`);
   check('G7 How to use opens first, also for someone who has used the register, and fits in every language', howto && first.length === 3 && first.every(Boolean), JSON.stringify(first));
 
+  const apk = await a.evaluate(`${HELPERS} const r = []; for (const l of ['hi', 'en', 'kn']) { await lang(l); const b = $('get-app').getBoundingClientRect(); r.push($('get-app').innerText.trim().length > 8 && b.height >= 44 && b.right <= innerWidth); } return [$('get-app').href.endsWith('/releases/latest/download/ASHA-Vaani.apk'), ...r];`);
+  check('G7 How to use offers the Android app in every language', apk.length === 4 && apk.every(Boolean), JSON.stringify(apk));
+
   // Every page label has a Kannada line, and How to use points at the finale features in every language.
   const copy = await a.evaluate(`${HELPERS} const missing = [...document.querySelectorAll('[data-en]')].filter(n => !n.dataset.kn).map(n => n.dataset.en);
     const pages = {}; for (const l of ['hi', 'en', 'kn']) { await lang(l); pages[l] = $('howto').innerText; }
