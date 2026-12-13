@@ -95,7 +95,7 @@ const KN_WORDS = new Map(Object.entries({
   nale: 'tomorrow', yaru: 'who', yara: 'who', hogabeku: 'go', manege: 'home', nodidaru: 'saw', nodiddare: 'saw', nodidru: 'saw',
   // Helper verbs that only mean "did": dropped, so they are never taken for a name.
   madide: '', madidini: '', madiddene: '', madidevu: '',
-  sariyilla: 'wrong', alla: 'no', sistar: 'anm', rephar: 'referred', refar: 'referred',
+  sariyilla: 'wrong', alla: 'no', sistar: 'anm', refer: 'referred',
   bhanuvara: 'sunday', somavara: 'monday', mangalavara: 'tuesday', budhavara: 'wednesday', guruvara: 'thursday', shukravara: 'friday', shanivara: 'saturday',
   // Wards: "ward nanbar 3", "murane ward" (third ward), "3ne ward".
   nanbar: 'number', sankhye: 'number', ne: '', modalane: '1', ondane: '1', eradane: '2', murane: '3', nalkane: '4', aidane: '5', arane: '6', elane: '7', entane: '8', onbattane: '9', hattane: '10',
@@ -106,7 +106,7 @@ const KN_WORDS = new Map(Object.entries({
   basuri: 'pregnant', herige: 'delivery', herigeya: 'delivery', nantara: 'ke baad', navajata: 'newborn', shishu: 'baby',
   nodide: 'checked', nodiddene: 'checked', parikshe: '', parishile: '',
   dinagalu: 'days', vara: 'weeks', bittu: 'baad', bali: 'baad', dina: 'days', dinada: 'days', varada: 'weeks',
-  indu: 'today', yarannu: 'who', yarige: 'who', nodabeku: 'see', repharal: 'referral', ulididdare: 'left',
+  indu: 'today', yarannu: 'who', yarige: 'who', nodabeku: 'see', ulididdare: 'left',
   mundina: 'next', tapasane: 'checkup', eshtu: 'how many', bheti: 'visits', bhetigalu: 'visits',
     sonne: 'zero', ondu: 'one', eradu: 'two', muru: 'three', nalku: 'four', aidu: 'five', aru: 'six', elu: 'seven', entu: 'eight', onbattu: 'nine', hattu: 'ten',
   halu: 'milk', sahaya: 'help', enu: 'what', helabeku: 'say',
@@ -132,13 +132,26 @@ const knNot = w => (w.length > 4 && w.endsWith('alla') && knStem(w) ? `not ${knS
 // "is not drinking", "is not moving": the verb must survive, or a danger sign reads as "not given".
 const knVerbNot = w => (/^kudiy\w*illa$/.test(w) ? 'not drinking' : /^al(u|la)g\w*illa$/.test(w) ? 'not moving' : /^nil\w*illa$/.test(w) ? 'not stopping' : null);
 const knWord = w => KN_WORDS.get(w) ?? knVerbNot(w) ?? kannadaNumber(w) ?? kannadaHalf(w) ?? knNot(w) ?? (w.length >= 6 && w.endsWith('illa') ? 'not given' : knStem(w) ?? w);
-const kannadaToRoman = raw => String(raw).normalize('NFC')
+// "Hb", "hemoglobin" and "referral" come back from phones in many spellings ("हिमोग्लोबिन", "ऐच बी", "रिफर", "refered"): one form each.
+const CLEAR_HB = /\b(?:hechch|echch|h?e+t?ch|h?ai?t?ch)[\s.\u200c]*a?(?:bi|bee|b)\b/gi;
+const oneSpelling = text => text.replace(CLEAR_HB, ' hb ').replace(/\bha?e?i?mm?[aeo]* *gl[aeiou]+b[aeiou]+n\b/gi, 'hemoglobin')
+  .replace(/\br(?:e+|i|ai)(?:ph|ff?)[ea]?r+(al+s?|als|ed|d)?\b/gi, (all, end = '') => (/^al/i.test(end) ? 'referral' : end ? 'referred' : 'refer'));
+// Heard less clearly ("HP", "edge b", "एच वी"): Hb only when a believable Hb number comes straight after it.
+const UNCLEAR_HB = /\b(?:hp|hpv|hba|hbe|h (?:bee?|p|v)|(?:hechch|echch|h?e+t?ch|h?ai?t?ch|ich) ?a?(?:be|bhi|bi|b|pi|pee|p|vi|v)|(?:each|edge|age|ej) ?(?:b|be|bi|bee))(?= (?:(?:is|was|level|leval|count|hai|ka|now) ){0,2}(\d+(?:\.\d+)?)(?!\S| (?:by|over|months?|days?|weeks?|years?|doses?|kg|kilo|ml)\b))/g;
+const unclearHb = text => (/\b(?:vaccine|teeka|injection|dose|gas)\b/.test(text) ? text : text.replace(UNCLEAR_HB, (all, n) => (n >= 3 && n <= 20 ? 'hb' : all)));
+
+const kannadaToRoman = raw => oneSpelling(String(raw).normalize('NFC')
   .replace(/[೦-೯]/g, d => '೦೧೨೩೪೫೬೭೮೯'.indexOf(d))
   .replace(/ಎ[\s\u200c]*ಎನ್[\s\u200c]*ಎಂ/g, ' anm ')
   .replace(/ಒ[\s\u200c]*ಆರ್[\s\u200c]*ಎಸ್/g, ' ors ')
-  .replace(/[\u0C80-\u0CFF]+/g, w => ` ${transliterateKannada(w)} `)
-  .replace(/\bh?ech[\s\u200c]*bi\b/gi, 'echbi')
+  .replace(/[\u0C80-\u0CFF]+/g, w => ` ${transliterateKannada(w)} `))
+  .replace(/\breferral\s+madid/gi, 'referral done madid') // "madide" (did) is dropped elsewhere, but here it is the news
   .replace(/[a-z]+/gi, w => knWord(w.toLowerCase()));
+
+// Roman Hindi back to its usual Hindi spelling: "kiske" -> "किसके".
+export const HINDI_SPELLING = new Map(Object.entries(DEVANAGARI_WORDS).reverse().map(([hindi, roman]) => [roman, hindi]));
+/** One Hindi or Kannada word in Roman letters, for showing it to someone reading another script. */
+export const toRoman = w => { const c = canonical(w); return /[\u0C80-\u0CFF]/.test(c) ? transliterateKannada(c).replace(/^bipi$/, 'bp') : WORD_MAP.get(c) ?? transliterate(c); };
 
 // How browsers write the decimal point when it is spoken.
 const POINT = new Set('point points pt dot decimal bindu paint pvoint poynt payint payinta payant'.split(' '));
@@ -235,12 +248,13 @@ const ENGLISH_WORDS = new Set('do sat bis tis asi che das'.split(' '));
 export function normalise(raw, lang = 'hi') {
   // Kannada is read as Roman Kannada and English, so the English rules apply after it.
   if (lang === 'kn') { raw = kannadaToRoman(raw); lang = 'en'; }
-  const clean = canonical(String(raw))
+  const clean = oneSpelling(canonical(String(raw))
     .replace(/[०-९]/g, d => '०१२३४५६७८९'.indexOf(d))
     .replace(/बी\.?\s?पी(?![\u0900-\u097F])\.?/g, ' bp ')
     .replace(/एच\.?\s?बी(?![\u0900-\u097F])\.?/g, ' hb ')
+    .replace(/ए[.\s]*एन[.\s]*एम(?![\u0900-\u097F])/g, ' anm ').replace(/ओ[.\s]*आर[.\s]*एस(?![\u0900-\u097F])/g, ' ors ')
     .replace(/[ऀ-ॣ॰-ॿ]+/g, w => ` ${WORD_MAP.get(w) ?? transliterate(w)} `)
-    .toLowerCase()
+    .toLowerCase())
     .replace(/[’‘]/g, "'")
     .replace(/\bcan't\b/g, 'can not').replace(/n't\b/g, ' not')
     .replace(/\b(do|did|does|is|was|are|were|has|have|had|could|would|should)nt\b/g, '$1 not').replace(/\bcant\b/g, 'can not').replace(/\bwont\b/g, 'will not')
@@ -264,7 +278,7 @@ export function normalise(raw, lang = 'hi') {
     else out.push(tokens[i++]);
   }
   // "BP 140 and 90": only a believable upper and lower number are read as one BP.
-  return out.join(' ').replace(/\b(\d{2,3}) (?:and|aur|x|buy) (\d{2,3})(?![\d.])/g, (all, up, low) =>
+  return unclearHb(out.join(' ')).replace(/\b(\d{2,3}) (?:and|aur|x|buy) (\d{2,3})(?![\d.])/g, (all, up, low) =>
     (out.includes('bp') && up >= 60 && up <= 250 && low >= 30 && Number(low) < Number(up) ? `${up} by ${low}` : all));
 }
 

@@ -137,7 +137,7 @@ const NOT_A_PERSON = new Set(('bp hb date vajan weight wala wali upar neeche nic
   'the her his their and but sorry actually now then nahi haan yes not wrong correct change make please wait that this what she here there today tomorrow mother child boy girl woman lady baby new only also again ' +
   'pura poora puri poori blood pressure him them hospital phc chc aspatal check give gave took was has had with for doctor nurse mera meri uski iski ye yeh woh lekin par toh phir dobara abhi total ' +
   'monday tuesday wednesday thursday friday saturday sunday somvaar mangalvaar budhvaar guruvaar shukravaar shanivaar ravivaar ' +
-  'somvar mangalvar budhvar guruvar shukravar shanivar ravivar itvaar baad abhi dono sab tak wale').split(' '));
+  'somvar mangalvar budhvar guruvar shukravar shanivar ravivar itvaar baad abhi dono sab tak wale kar diya kiya done').split(' '));
 
 // True when the sentence is about someone other than the people this visit could belong to.
 function namesSomeoneElse(sentence, patients, allowed) {
@@ -391,9 +391,10 @@ function answerQuestion(state, type, s) {
   }
   if (state.draft) return reply(state, 'Pehle ye visit poori karein, phir "refer kar diya" boliye.');
   const { found } = matchPatients(s, state.patients);
-  const other = s.match(/\breferred ([a-z]{3,})/)?.[1];
-  const unknown = !found.length && ((other && !NOT_A_PERSON.has(other)) || namesSomeoneElse(s, state.patients, state.patients));
-  const open = unknown ? [] : [...state.visits].reverse().filter(v => v.flags.length && !v.referred && state.patients.some(p => p.id === v.patient_id) && (!found.length || found.some(p => p.id === v.patient_id)));
+  const others = [/\b(?:referred|sent|referral (?:done |made |given )?(?:for|to)) ([a-z]{3,})/, /^([a-z]{3,}) (?:referred|referral|avar[a-z]*|ka|ki|ko)\b/].map(r => s.match(r)?.[1]);
+  const unknown = !found.length && (others.some(w => w && !NOT_A_PERSON.has(w)) || namesSomeoneElse(s, state.patients, state.patients));
+  if (unknown) return reply(state, 'Kis patient ka visit tha? Naam aur ward boliye.');
+  const open = [...state.visits].reverse().filter(v => v.flags.length && !v.referred && state.patients.some(p => p.id === v.patient_id) && (!found.length || found.some(p => p.id === v.patient_id)));
   // Two Sunitas waiting: ask, never choose.
   if (found.length > 1 && new Set(open.map(v => v.patient_id)).size > 1) return reply(state, 'Kis patient ka visit tha? Naam aur ward boliye.');
   const flagged = open[0];
@@ -788,7 +789,7 @@ export function handle(previous, utterance, ctx = {}) {
   // Browsers report 0 (or nothing) when they have no confidence score, so only a real low score counts.
   const lowConfidence = ctx.confidence > 0 && ctx.confidence < MIN_CONFIDENCE;
   const tooShort = state.mode === 'idle' && !ctx.typed && String(utterance).trim().split(/\s+/).length < 3 && !matchPatients(s, state.patients).found.length && !nameOnly(s, { asked: false }) && !(state.suggest && (isYes(s) || isNo(s)));
-  if (!s || lowConfidence || (tooShort && !questionType(s))) {
+  if (!s || lowConfidence || (tooShort && !questionType(s) && !/\b(?:hb|hemoglobin)\b/.test(s))) {
     state.noise++;
     return reply(state, 'Awaaz saaf nahi aayi. Thoda paas se dobara boliye.');
   }

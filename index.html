@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#1d2b45">
-  <title>ASHA Vaani: voice-first visit register</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b6e4f'/%3E%3Crect x='12' y='6' width='8' height='14' rx='4' fill='white'/%3E%3Cpath d='M8 15a8 8 0 0 0 16 0M16 23v4' stroke='white' stroke-width='2.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+  <title data-en="ASHA Vaani: voice-first visit register" data-kn="ಆಶಾ ವಾಣಿ: ಮನೆ ಭೇಟಿ ರಿಜಿಸ್ಟರ್">आशा वाणी: गृह भ्रमण रजिस्टर</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231d2b45'/%3E%3Ccircle cx='16.6' cy='8.2' r='5' fill='%23fdfefb'/%3E%3Ccircle cx='9.2' cy='9.8' r='2.1' fill='%23fdfefb'/%3E%3Cpath d='M7.5 22.5C7.5 17.5 11 15.2 16 15.2S24.5 17.5 24.5 22.5C20.5 21.8 17.6 22.3 16 24C14.4 22.3 11.5 21.8 7.5 22.5Z' fill='%23f5a800'/%3E%3Cpath d='M4 24.2C9 23.4 14 24 16 26.2C18 24 23 23.4 28 24.2V28.2C23 27.4 18 28 16 30C14 28 9 27.4 4 28.2Z' fill='%23fdfefb'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <!-- Loaded without blocking: if fonts cannot be reached, system Hindi fonts are used. -->
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind:wght@400;600;700&family=Martel:wght@400;700;800&display=swap" media="print" onload="this.media='all'">
@@ -13,21 +13,25 @@
 </head>
 <body class="app">
   <header>
-    <div class="label">
-      <h1 lang="en">ASHA Vaani</h1>
-      <p data-en="Home visit register" data-kn="ಮನೆ ಭೇಟಿ ರಿಜಿಸ್ಟರ್">गृह भ्रमण रजिस्टर</p>
+    <!-- The logo. Its text stays in English in every language, so it has no data-en or data-kn. -->
+    <div class="label" lang="en">
+      <svg aria-hidden="true" viewBox="0 0 256 256"><path fill="#1d2b45" d="M30 190 C30 138 74 116 128 116 C182 116 226 138 226 190 C188 183 150 190 128 209 C106 190 68 183 30 190 Z"/><path d="M66.5 114.0 A78 78 0 0 0 189.5 114.0" fill="none" stroke="#fdfefb" stroke-width="20"/><path d="M34.4 115.8 A106 106 0 0 0 221.6 115.8" fill="none" stroke="#fdfefb" stroke-width="20"/><path d="M76.8 124.9 A78 78 0 0 0 179.2 124.9" fill="none" stroke="#f5a800" stroke-width="11"/><path d="M47.4 134.8 A106 106 0 0 0 208.6 134.8" fill="none" stroke="#f5a800" stroke-width="11"/><circle cx="77" cy="80" r="19" fill="#1d2b45"/><circle cx="130" cy="60" r="48" fill="#fdfefb"/><circle cx="130" cy="60" r="41" fill="#1d2b45"/><path fill="#1d2b45" d="M12 203 C58 195 106 202 128 224 C150 202 198 195 244 203 V237 C198 229 152 234 128 252 C104 234 58 229 12 237 Z"/></svg>
+      <div>
+        <h1>ASHA Vaani</h1>
+        <p>Home visit register</p>
+      </div>
     </div>
     <div class="tools">
-      <div class="lang" role="group" aria-label="Language / भाषा">
+      <div class="lang" role="group" aria-label="भाषा" data-en-label="Language" data-kn-label="ಭಾಷೆ">
         <button type="button" data-lang="hi" lang="hi" aria-pressed="true">हिन्दी</button>
         <button type="button" data-lang="en" lang="en" aria-pressed="false">English</button>
         <button type="button" data-lang="kn" lang="kn" aria-pressed="false">ಕನ್ನಡ</button>
       </div>
-      <span id="provider" class="chip" lang="en">Checking speech…</span>
+      <span id="provider" class="chip"></span>
     </div>
   </header>
 
-  <p id="browser-note" class="note" role="status" lang="en" hidden></p>
+  <p id="browser-note" class="note" role="status" hidden></p>
 
   <nav id="tabs" aria-label="पन्ने" data-en-label="Pages" data-kn-label="ಪುಟಗಳು">
     <button type="button" data-tab="howto" data-en="How to use" data-kn="ಬಳಸುವ ವಿಧಾನ">कैसे इस्तेमाल करें</button>
@@ -38,7 +42,7 @@
     <h2 data-en="Speak the visit. The app writes it down." data-kn="ಭೇಟಿಯನ್ನು ಹೇಳಿ. ಆ್ಯಪ್ ಬರೆಯುತ್ತದೆ.">विज़िट बोलिए। ऐप खुद लिखेगा।</h2>
     <ol class="steps">
       <li><b data-en="Press the mic and speak" data-kn="ಮೈಕ್ ಒತ್ತಿ ಮಾತನಾಡಿ">माइक दबाकर बोलिए</b>
-        <span data-en="Say the name and what you did. Press the mic again when you finish." data-kn="ಹೆಸರು ಮತ್ತು ಏನು ಮಾಡಿದಿರಿ ಎಂದು ಹೇಳಿ. ಮುಗಿದ ಮೇಲೆ ಮೈಕ್ ಮತ್ತೆ ಒತ್ತಿ.">नाम और काम बोलिए। पूरा होने पर माइक फिर दबाइए।</span>
+        <span data-en="Say the name and what you did. The mic stays on after each answer. To turn it off, press it without speaking." data-kn="ಹೆಸರು ಮತ್ತು ಏನು ಮಾಡಿದಿರಿ ಎಂದು ಹೇಳಿ. ಪ್ರತಿ ಉತ್ತರದ ನಂತರವೂ ಮೈಕ್ ಆನ್ ಇರುತ್ತದೆ. ನಿಲ್ಲಿಸಲು ಮಾತನಾಡದೆ ಮೈಕ್ ಒತ್ತಿ.">नाम और काम बोलिए। हर जवाब के बाद माइक चालू रहता है। बंद करने के लिए बिना बोले माइक दबाइए।</span>
         <q data-en="Pooja's BP was 150 by 95, gave iron, next check-up Tuesday" data-kn="ಪೂಜಾ ಬಿಪಿ 150 ಬೈ 95, ಐರನ್ ಕೊಟ್ಟೆ, ಮುಂದಿನ ತಪಾಸಣೆ ಮಂಗಳವಾರ">पूजा का बीपी 150 बाय 95 था, आयरन दिया, अगला चेकअप मंगलवार</q></li>
       <li><b data-en="Check the number" data-kn="ಸಂಖ್ಯೆ ಪರಿಶೀಲಿಸಿ">नंबर जाँचिए</b>
         <span data-en="The app reads each number back. If it is right, say “yes”." data-kn="ಆ್ಯಪ್ ಪ್ರತಿ ಸಂಖ್ಯೆಯನ್ನು ಮತ್ತೆ ಓದುತ್ತದೆ. ಸರಿ ಇದ್ದರೆ “ಹೌದು” ಎನ್ನಿ.">ऐप हर नंबर दोबारा पढ़ेगा। सही हो तो “हाँ” बोलिए।</span></li>
@@ -46,16 +50,16 @@
         <span data-en="Say only what is wrong." data-kn="ತಪ್ಪಾಗಿರುವುದನ್ನು ಮಾತ್ರ ಹೇಳಿ.">सिर्फ़ गलत बात बोलिए।</span>
         <q data-en="No, the upper number was 140" data-kn="ಇಲ್ಲ, ಮೇಲಿನದು 140">नहीं, ऊपर वाला 140 था</q></li>
       <li><b data-en="Saved after your “yes”" data-kn="ನಿಮ್ಮ “ಹೌದು” ನಂತರವೇ ಉಳಿಸುತ್ತದೆ">आपकी “हाँ” के बाद ही सेव</b>
-        <span data-en="Red means danger: refer to the ANM today." data-kn="ಕೆಂಪು ಎಂದರೆ ಅಪಾಯ: ಇಂದೇ ANM ಬಳಿ ಕಳುಹಿಸಿ.">लाल मतलब खतरा: आज ही ANM को रेफ़र करें।</span></li>
+        <span data-en="Red means danger: refer to the ANM today." data-kn="ಕೆಂಪು ಎಂದರೆ ಅಪಾಯ: ಇಂದೇ ಎಎನ್‌ಎಂ ಬಳಿ ಕಳುಹಿಸಿ.">लाल मतलब खतरा: आज ही एएनएम को रेफ़र करें।</span></li>
     </ol>
     <h2 data-en="What else it does" data-kn="ಇನ್ನೂ ಏನು ಮಾಡುತ್ತದೆ">और क्या करता है</h2>
     <ul class="also">
       <li data-en="Homes to visit: overdue homes come first, with how many days late." data-kn="ಭೇಟಿ ನೀಡಬೇಕಾದ ಮನೆಗಳು: ತಡವಾದ ಮನೆಗಳು ಮೊದಲು, ಎಷ್ಟು ದಿನ ತಡ ಎಂದು ತೋರಿಸುತ್ತದೆ.">घरों की सूची: देर वाले घर सबसे ऊपर, कितने दिन देर के साथ।</li>
       <li data-en="A pregnant woman with no BP said, or a baby with no weight, is asked for it once." data-kn="ಗರ್ಭಿಣಿಗೆ ಬಿಪಿ ಹೇಳದಿದ್ದರೆ, ಅಥವಾ ಮಗುವಿಗೆ ತೂಕ ಹೇಳದಿದ್ದರೆ, ಒಮ್ಮೆ ಕೇಳುತ್ತದೆ.">गर्भवती का बीपी या बच्चे का वज़न नहीं बोला, तो एक बार पूछेगा।</li>
-      <li data-en="Danger sign: send the details to the ANM by WhatsApp or SMS, then mark “referred” and “ANM saw her”." data-kn="ಅಪಾಯದ ಲಕ್ಷಣ: ವಿವರವನ್ನು WhatsApp ಅಥವಾ SMS ಮೂಲಕ ANM ಗೆ ಕಳುಹಿಸಿ, ನಂತರ “ರೆಫರ್ ಆಗಿದೆ” ಮತ್ತು “ANM ನೋಡಿದರು” ಎಂದು ಗುರುತಿಸಿ.">खतरा दिखे तो WhatsApp या SMS से ANM को भेजें, फिर “रेफ़र किया” और “ANM ने देख लिया” दबाएँ।</li>
+      <li data-en="Danger sign: send the details to the ANM by WhatsApp or SMS, then mark “referred” and “ANM saw her”." data-kn="ಅಪಾಯದ ಲಕ್ಷಣ: ವಿವರವನ್ನು ವಾಟ್ಸಾಪ್ ಅಥವಾ ಎಸ್‌ಎಂಎಸ್ ಮೂಲಕ ಎಎನ್‌ಎಂ ಗೆ ಕಳುಹಿಸಿ, ನಂತರ “ರೆಫರ್ ಆಗಿದೆ” ಮತ್ತು “ಎಎನ್‌ಎಂ ನೋಡಿದರು” ಎಂದು ಗುರುತಿಸಿ.">खतरा दिखे तो व्हाट्सऐप या एसएमएस से एएनएम को भेजें, फिर “रेफ़र किया” और “एएनएम ने देख लिया” दबाएँ।</li>
       <li data-en="High-risk patients are listed together. Next visits are suggested from the national schedule; you say yes or no." data-kn="ಹೆಚ್ಚು ಅಪಾಯದ ರೋಗಿಗಳ ಪಟ್ಟಿ ಒಂದೇ ಕಡೆ. ಮುಂದಿನ ಭೇಟಿಯ ದಿನವನ್ನು ರಾಷ್ಟ್ರೀಯ ವೇಳಾಪಟ್ಟಿಯಂತೆ ಸೂಚಿಸುತ್ತದೆ; ನೀವು ಹೌದು ಅಥವಾ ಇಲ್ಲ ಎನ್ನಿ.">ज़्यादा खतरे वाले मरीज़ एक जगह दिखते हैं। अगली विज़िट की तारीख सुझाई जाती है; आप हाँ या नहीं बोलिए।</li>
       <li data-en="Monthly report (claim sheet): press the button or say “monthly report”. This month's visits counted by type, ready to print." data-kn="ತಿಂಗಳ ವರದಿ (ಕ್ಲೈಮ್ ಪಟ್ಟಿ): ಬಟನ್ ಒತ್ತಿ ಅಥವಾ “ತಿಂಗಳ ವರದಿ” ಎನ್ನಿ. ಈ ತಿಂಗಳ ಭೇಟಿಗಳ ಎಣಿಕೆ, ಮುದ್ರಿಸಲು ಸಿದ್ಧ.">महीने की रिपोर्ट (क्लेम शीट): बटन दबाएँ या “महीने की रिपोर्ट” बोलिए। इस महीने की विज़िट की गिनती, प्रिंट के लिए तैयार।</li>
-      <li data-en="Speak in Hindi, English or Kannada: press ಕನ್ನಡ at the top." data-kn="ಹಿಂದಿ, ಇಂಗ್ಲಿಷ್ ಅಥವಾ ಕನ್ನಡದಲ್ಲಿ ಮಾತನಾಡಿ: ಮೇಲೆ ಕನ್ನಡ ಒತ್ತಿ.">हिन्दी, अंग्रेज़ी या कन्नड़ में बोलिए: ऊपर ಕನ್ನಡ दबाएँ।</li>
+      <li data-en="Speak in Hindi, English or Kannada: choose the language at the top." data-kn="ಹಿಂದಿ, ಇಂಗ್ಲಿಷ್ ಅಥವಾ ಕನ್ನಡದಲ್ಲಿ ಮಾತನಾಡಿ: ಮೇಲೆ ಕನ್ನಡ ಒತ್ತಿ.">हिन्दी, अंग्रेज़ी या कन्नड़ में बोलिए: भाषा ऊपर से चुनिए।</li>
     </ul>
     <button id="start" type="button" data-en="Test it" data-kn="ಪ್ರಯತ್ನಿಸಿ">करके देखें</button>
     <h2 data-en="You can also say" data-kn="ಇದನ್ನೂ ಹೇಳಬಹುದು">यह भी बोल सकती हैं</h2>
@@ -70,10 +74,10 @@
       <li><q data-en="Help" data-kn="ಸಹಾಯ">मदद</q></li>
       <li><q data-en="Show my monthly report" data-kn="ನನ್ನ ತಿಂಗಳ ವರದಿ ತೋರಿಸು">मेरी महीने की रिपोर्ट दिखाओ</q></li>
       <li><q data-en="Who is high risk?" data-kn="ಯಾರಿಗೆ ಅಪಾಯ ಇದೆ?">खतरा किसको है?</q></li>
-      <li><q data-en="The ANM saw Pooja" data-kn="ಎಎನ್‌ಎಂ ಪೂಜಾ ಅವರನ್ನು ನೋಡಿದರು">ANM ने पूजा को देख लिया</q></li>
+      <li><q data-en="The ANM saw Pooja" data-kn="ಎಎನ್‌ಎಂ ಪೂಜಾ ಅವರನ್ನು ನೋಡಿದರು">एएनएम ने पूजा को देख लिया</q></li>
       <li><q data-en="Cancel" data-kn="ರದ್ದು">कैंसल</q></li>
     </ul>
-    <p class="muted" data-en="Use Chrome and allow the mic. No mic? Open “Demo / no mic” under Test it and type." data-kn="Chrome ಬಳಸಿ ಮತ್ತು ಮೈಕ್‌ಗೆ ಅನುಮತಿ ನೀಡಿ. ಮೈಕ್ ಇಲ್ಲವೇ? “ಪ್ರಯತ್ನಿಸಿ” ಅಡಿಯಲ್ಲಿ “ಡೆಮೋ / ಮೈಕ್ ಇಲ್ಲದೆ” ತೆರೆದು ಟೈಪ್ ಮಾಡಿ.">Chrome में खोलिए और माइक की अनुमति दीजिए। माइक न हो तो “करके देखें” के नीचे “डेमो / बिना माइक” में लिखिए।</p>
+    <p class="muted" data-en="Use Chrome and allow the mic. No mic? Open “Demo / no mic” under Test it and type." data-kn="ಕ್ರೋಮ್ ಬಳಸಿ ಮತ್ತು ಮೈಕ್‌ಗೆ ಅನುಮತಿ ನೀಡಿ. ಮೈಕ್ ಇಲ್ಲವೇ? “ಪ್ರಯತ್ನಿಸಿ” ಅಡಿಯಲ್ಲಿ “ಡೆಮೋ / ಮೈಕ್ ಇಲ್ಲದೆ” ತೆರೆದು ಟೈಪ್ ಮಾಡಿ.">क्रोम में खोलिए और माइक की अनुमति दीजिए। माइक न हो तो “करके देखें” के नीचे “डेमो / बिना माइक” में लिखिए।</p>
   </section>
 
   <div class="book">
@@ -93,7 +97,7 @@
         <p data-en="Say something like" data-kn="ಹೀಗೆ ಹೇಳಿ">ऐसे बोलिए</p>
         <p class="phrase" data-en="“Pooja's BP was 150 by 95”" data-kn="“ಪೂಜಾ ಬಿಪಿ 150 ಬೈ 95”">“पूजा का बीपी 150 बाय 95 था”</p>
         <button type="button" data-say="Pooja ka BP 150 by 95 tha" data-say-en="Pooja's BP was 150 by 95" data-say-kn="ಪೂಜಾ ಬಿಪಿ 150 ಬೈ 95" data-en="Try it" data-kn="ಪ್ರಯತ್ನಿಸಿ">करके देखें</button>
-        <p class="en" data-en="Speak a home visit. The register fills in, and numbers are read back before saving." data-kn="ಮನೆ ಭೇಟಿಯನ್ನು ಹೇಳಿ. ರಿಜಿಸ್ಟರ್ ತುಂಬುತ್ತದೆ, ಉಳಿಸುವ ಮೊದಲು ಸಂಖ್ಯೆಗಳನ್ನು ಮತ್ತೆ ಓದುತ್ತದೆ.">Speak a home visit. The register fills in, and numbers are read back before saving.</p>
+        <p class="en" data-en="Speak a home visit. The register fills in, and numbers are read back before saving." data-kn="ಮನೆ ಭೇಟಿಯನ್ನು ಹೇಳಿ. ರಿಜಿಸ್ಟರ್ ತುಂಬುತ್ತದೆ, ಉಳಿಸುವ ಮೊದಲು ಸಂಖ್ಯೆಗಳನ್ನು ಮತ್ತೆ ಓದುತ್ತದೆ.">घर की विज़िट बोलिए। रजिस्टर अपने आप भरता है, और सेव से पहले हर नंबर दोबारा पढ़ा जाता है।</p>
       </div>
 
       <!-- Answers and mic stay within thumb reach while a visit is open. -->
@@ -127,7 +131,7 @@
           <div id="claim-table"></div>
           <p class="muted" data-en="Counts only. Check them against your block's incentive list; payment amounts are not included." data-kn="ಸಂಖ್ಯೆಗಳು ಮಾತ್ರ. ನಿಮ್ಮ ಬ್ಲಾಕ್‌ನ ಪ್ರೋತ್ಸಾಹಧನ ಪಟ್ಟಿಯೊಂದಿಗೆ ಹೋಲಿಸಿ; ಹಣದ ಮೊತ್ತ ಇಲ್ಲ.">सिर्फ़ गिनती। अपने ब्लॉक की प्रोत्साहन सूची से मिलाएँ; रकम इसमें नहीं है।</p>
           <button type="button" class="print" data-en="Print" data-kn="ಮುದ್ರಿಸಿ">प्रिंट करें</button>
-          <button type="button" class="export" data-en="Export for health systems (FHIR)" data-kn="ಆರೋಗ್ಯ ವ್ಯವಸ್ಥೆಗಳಿಗೆ ರಫ್ತು (FHIR)">स्वास्थ्य सिस्टम के लिए फ़ाइल (FHIR)</button>
+          <button type="button" class="export" data-en="Export for health systems (FHIR)" data-kn="ಆರೋಗ್ಯ ವ್ಯವಸ್ಥೆಗಳಿಗೆ ರಫ್ತು (ಎಫ್‌ಎಚ್‌ಐಆರ್)">स्वास्थ्य सिस्टम के लिए फ़ाइल (एफ़एचआईआर)</button>
         </details>
       </section>
     </main>
@@ -148,31 +152,31 @@
   </div>
 
   <details id="demo" class="demo">
-    <summary><span data-en="Demo / no mic" data-kn="ಡೆಮೋ / ಮೈಕ್ ಇಲ್ಲದೆ">डेमो / बिना माइक</span> <span class="tally" lang="en">Demo and typing</span></summary>
+    <summary><span data-en="Demo / no mic" data-kn="ಡೆಮೋ / ಮೈಕ್ ಇಲ್ಲದೆ">डेमो / बिना माइक</span> </summary>
     <form id="type-form">
-      <label for="typed" lang="en">No mic? Type what you would say (Roman or Hindi)</label>
+      <label for="typed" data-en="No mic? Type what you would say" data-kn="ಮೈಕ್ ಇಲ್ಲವೇ? ಹೇಳುವುದನ್ನು ಇಲ್ಲಿ ಟೈಪ್ ಮಾಡಿ">माइक नहीं है? जो बोलना है, यहाँ लिखिए</label>
       <div class="type-row">
-        <input id="typed" autocomplete="off" placeholder="Pooja ka BP 150 by 95 tha">
+        <input id="typed" autocomplete="off" placeholder="पूजा का बीपी 150 बाय 95 था" data-en-placeholder="Pooja's BP was 150 by 95" data-kn-placeholder="ಪೂಜಾ ಬಿಪಿ 150 ಬೈ 95">
         <button type="submit" data-en="Send" data-kn="ಕಳುಹಿಸಿ">भेजें</button>
       </div>
     </form>
-    <div class="samples" lang="en">
-      <button type="button" data-say="Sunita Devi, saat mahine pregnant, BP 140 by 90 tha, iron tablets diye, next check-up Tuesday." data-say-en="Sunita Devi, seven months pregnant, BP 140 by 90, gave iron, next check-up Tuesday">Sunita visit</button>
-      <button type="button" data-say="teen" data-say-en="ward 3">teen</button>
-      <button type="button" data-say="Nahi, BP 150 tha" data-say-en="No, upper 150">Nahi, BP 150</button>
-      <button type="button" data-say="haan" data-say-en="yes">haan</button>
-      <button type="button" data-say="Rekha ka baby, vajan 2.2 kilo" data-say-en="Rekha's baby, weight 2.2 kg">Newborn 2.2 kg</button>
-      <button type="button" data-say="Kal kiske paas jaana hai?" data-say-en="Who do I visit tomorrow?">Tomorrow’s visits?</button>
-      <button type="button" data-say="Is mahine kitna kaam hua?" data-say-en="How many visits this month?">This month?</button>
+    <div class="samples">
+      <button type="button" data-say="Sunita Devi, saat mahine pregnant, BP 140 by 90 tha, iron tablets diye, next check-up Tuesday." data-say-en="Sunita Devi, seven months pregnant, BP 140 by 90, gave iron, next check-up Tuesday" data-say-kn="ಸುನೀತಾ ದೇವಿ, ಏಳು ತಿಂಗಳು ಗರ್ಭಿಣಿ, ಬಿಪಿ 140 ಬೈ 90, ಐರನ್ ಕೊಟ್ಟೆ, ಮುಂದಿನ ತಪಾಸಣೆ ಮಂಗಳವಾರ" data-en="Sunita's visit" data-kn="ಸುನೀತಾ ಭೇಟಿ">सुनीता की विज़िट</button>
+      <button type="button" data-say="teen" data-say-en="ward 3" data-say-kn="ವಾರ್ಡ್ 3" data-en="Ward 3" data-kn="ವಾರ್ಡ್ 3">तीन</button>
+      <button type="button" data-say="Nahi, BP 150 tha" data-say-en="No, upper 150" data-say-kn="ಇಲ್ಲ, ಮೇಲಿನದು 150" data-en="No, upper 150" data-kn="ಇಲ್ಲ, ಮೇಲಿನದು 150">नहीं, बीपी 150</button>
+      <button type="button" data-say="haan" data-say-en="yes" data-say-kn="ಹೌದು" data-en="Yes" data-kn="ಹೌದು">हाँ</button>
+      <button type="button" data-say="Rekha ka baby, vajan 2.2 kilo" data-say-en="Rekha's baby, weight 2.2 kg" data-say-kn="ರೇಖಾ ಮಗುವಿನ ತೂಕ 2.2 ಕೆಜಿ" data-en="Newborn 2.2 kg" data-kn="ನವಜಾತ ಶಿಶು 2.2 ಕೆಜಿ">नवजात 2.2 किलो</button>
+      <button type="button" data-say="Kal kiske paas jaana hai?" data-say-en="Who do I visit tomorrow?" data-say-kn="ನಾಳೆ ಯಾರ ಮನೆಗೆ ಹೋಗಬೇಕು?" data-en="Tomorrow’s visits?" data-kn="ನಾಳೆಯ ಭೇಟಿಗಳು?">कल की विज़िट?</button>
+      <button type="button" data-say="Is mahine kitna kaam hua?" data-say-en="How many visits this month?" data-say-kn="ಈ ತಿಂಗಳು ಎಷ್ಟು ಭೇಟಿ?" data-en="This month?" data-kn="ಈ ತಿಂಗಳು?">इस महीने?</button>
     </div>
-    <div class="demo-actions" lang="en">
-      <button id="reset" type="button">Reset demo data</button>
-      <a href="test.html">Run the evals</a>
+    <div class="demo-actions">
+      <button id="reset" type="button" data-en="Reset demo data" data-kn="ಡೆಮೋ ಮಾಹಿತಿ ಮರುಹೊಂದಿಸಿ">डेमो फिर से शुरू करें</button>
+      <a href="test.html" data-en="Run the evals" data-kn="ಪರೀಕ್ಷೆಗಳನ್ನು ನಡೆಸಿ">जाँच चलाएँ</a>
     </div>
   </details>
 
-  <footer lang="en">
-    <p>Sample patients are made up. Danger flags use fixed thresholds in code and support, never replace, the worker's judgement. Data stays in this browser; browser speech recognition sends audio to the browser vendor's servers.</p>
+  <footer>
+    <p data-en="Sample patients are made up. Danger flags use fixed thresholds in code and support, never replace, the worker's judgement. Data stays in this browser; browser speech recognition sends audio to the browser vendor's servers." data-kn="ಮಾದರಿ ರೋಗಿಗಳು ಕಾಲ್ಪನಿಕ. ಅಪಾಯದ ಎಚ್ಚರಿಕೆಗಳು ನಿಗದಿತ ಮಿತಿಗಳನ್ನು ಆಧರಿಸಿವೆ; ಅವು ಕಾರ್ಯಕರ್ತೆಯ ತೀರ್ಮಾನಕ್ಕೆ ಸಹಾಯ ಮಾತ್ರ, ಬದಲಿ ಅಲ್ಲ. ಮಾಹಿತಿ ಈ ಬ್ರೌಸರ್‌ನಲ್ಲೇ ಇರುತ್ತದೆ; ಧ್ವನಿ ಗುರುತಿಸಲು ಬ್ರೌಸರ್ ಧ್ವನಿಯನ್ನು ಅದರ ಕಂಪನಿಯ ಸರ್ವರ್‌ಗೆ ಕಳುಹಿಸುತ್ತದೆ.">नमूने के मरीज़ काल्पनिक हैं। खतरे की चेतावनी तय सीमाओं से आती है; वह कार्यकर्ता के फ़ैसले में मदद करती है, उसकी जगह नहीं लेती। जानकारी इसी ब्राउज़र में रहती है; आवाज़ पहचानने के लिए ब्राउज़र आवाज़ को अपनी कंपनी के सर्वर पर भेजता है।</p>
   </footer>
   <script type="module" src="app.js"></script>
 </body>

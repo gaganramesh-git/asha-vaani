@@ -1,5 +1,5 @@
 // Hindi voices pronounce Devanagari far better than Roman Hindi, so replies are converted before speaking.
-// The screen keeps the Roman text. Unknown words (for example new names) are spoken as written.
+// Names and words not in this list are handled in script.js.
 const PAIRS = `boliye:बोलिए kiska:किसका visit:विज़िट tha:था ward:वार्ड wali:वाली ya:या sahi:सही hai:है haan:हाँ nahi:नहीं
 mahine:महीने di:दी gayi:गई agla:अगला check-up:चेकअप ravivaar:रविवार somvaar:सोमवार mangalvaar:मंगलवार budhvaar:बुधवार
 guruvaar:गुरुवार shukravaar:शुक्रवार shanivaar:शनिवार january:जनवरी february:फ़रवरी march:मार्च april:अप्रैल may:मई june:जून
@@ -12,16 +12,14 @@ thoda:थोड़ा paas:पास se:से jaankari:जानकारी mi
 baaki:बाकी kal:कल aapko:आपको jaana:जाना follow-up:फ़ॉलोअप abhi:अभी hui:हुई kul:कुल khula:खुला pehle:पहले poora:पूरा
 cancel:रद्द hata:हटा bola:बोला kis:किस lakshan:लक्षण beh:बह khansi:खाँसी daure:दौरे behoshi:बेहोशी saans:साँस dikkat:दिक्कत bukhar:बुखार chakkar:चक्कर ulti:उल्टी peela:पीला sir:सिर dard:दर्द pet:पेट dhundhla:धुंधला dikhna:दिखना chehre:चेहरे haath:हाथ par:पर sujan:सूजन paani:पानी nikalna:निकलना bachcha:बच्चा hil:हिल doodh:दूध pee:पी sharir:शरीर thanda:ठंडा sust:सुस्त delivery:डिलीवरी baad:बाद apni:अपनी aise:ऐसे poochiye:पूछिए kiske:किसके ghar:घर meri:मेरी dikhao:दिखाओ hafte:हफ्ते agle:अगले thi:थी report:रिपोर्ट taiyaar:तैयार khatre:खतरे dekhe:देखे maa:माँ alag:अलग ek:एक baat:बात rakhein:रखें rakhi:रखी date:तारीख chahiye:चाहिए wale:वाले khatra:खतरा kisi:किसी dikha:दिखा dekha:देखा ne:ने late:देर hain:हैं pregnant:गर्भवती baby:बेबी galat:गलत sirf:सिर्फ़ woh:वो anya:अन्य anc:ए एन सी tb:टी बी pnc:पी एन सी
 immunisation:टीकाकरण newborn:नवजात jab:जब tayyar:तैयार hon:हों mic:माइक dabakar:दबाकर
-sunita:सुनीता devi:देवी rekha:रेखा kumari:कुमारी meena:मीना pooja:पूजा yadav:यादव kamla:कमला
+din:दिन hua:हुआ liya:लिया tarikh:तारीख dekhna:देखना dekh:देख hona:होना dawai:दवाई bleeding:ब्लीडिंग tablets:टैबलेट
 shunya:शून्य ek:एक do:दो teen:तीन chaar:चार paanch:पाँच chhe:छह saat:सात aath:आठ nau:नौ das:दस gyarah:ग्यारह barah:बारह
 terah:तेरह chaudah:चौदह pandrah:पंद्रह solah:सोलह satrah:सत्रह atharah:अठारह unnis:उन्नीस bees:बीस tees:तीस chalis:चालीस
 paintalis:पैंतालीस pachas:पचास pachpan:पचपन saath:साठ painsath:पैंसठ sattar:सत्तर pachhattar:पचहत्तर assi:अस्सी
 pachasi:पचासी nabbe:नब्बे pachanve:पचानवे sau:सौ ise:इसे kaunsa:कौन-सा badalna:बदलना jaise:जैसे wala:वाला phir:फिर kar:कर
 pata:पता na:न to:तो lag:लग raha:रहा isliye:इसलिए naap:नाप alag:अलग sune:सुने di:दी poori:पूरी khuli:खुली ki:की nahi:नहीं sakta:सकता`;
 
-const WORDS = new Map(PAIRS.split(/\s+(?=[a-z][a-z-]*:)/).map(p => {
+export const WORDS = new Map(PAIRS.split(/\s+(?=[a-z][a-z-]*:)/).map(p => {
   const i = p.indexOf(':');
   return [p.slice(0, i), p.slice(i + 1).trim()];
 }));
-
-export const toSpeech = text => text.replace(/[A-Za-z]+(?:-[A-Za-z]+)*/g, w => WORDS.get(w.toLowerCase()) ?? w);

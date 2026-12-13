@@ -1,5 +1,5 @@
 // What the screen says. The spoken reply is a full sentence; the screen gets a short line with digits.
-import { toSpeech as hi } from './devanagari.js';
+import { toSpeech as hi, inScript } from './script.js';
 import { plausible } from './rules.js';
 import { WARNINGS, WARNINGS_EN, WARNINGS_KN, SYMPTOMS, dangerFlags, symptomWords } from './symptoms.js';
 
@@ -51,8 +51,8 @@ const FIXED = [
   [/BP liya tha\?/, 'बीपी लिया था? नंबर बोलिए, या “नहीं लिया” बोलिए।'],
   [/vajan liya tha\?/, 'बच्चे का वज़न लिया था? किलो में बोलिए, या “नहीं लिया” बोलिए।'],
   [/^Koi visit baaki nahi/, 'कोई विज़िट बाकी नहीं है।'],
-  [/ko ANM ne dekh liya/, 'ANM ने देख लिया, लिख दिया।'],
-  [/ka refer nahi hua hai/, 'पहले रेफ़र करें, फिर “ANM ने देख लिया” बोलिए।'],
+  [/ko ANM ne dekh liya/, 'एएनएम ने देख लिया, लिख दिया।'],
+  [/ka refer nahi hua hai/, 'पहले रेफ़र करें, फिर “एएनएम ने देख लिया” बोलिए।'],
   [/^Visit ki jaankari nahi mili/, 'विज़िट की जानकारी नहीं मिली। मरीज़ का नाम और काम बोलिए।'],
   [/^Awaaz saaf nahi aayi/, 'आवाज़ साफ़ नहीं आई। पास से दोबारा बोलिए।'],
   [/visit hata di/, 'विज़िट रद्द हो गई।'],
@@ -112,14 +112,21 @@ export function screenText(reply, state, { patient = null, saved = false, monthC
   return hi(text);
 }
 
+// A patient's name, "Rekha Kumari ka baby" included, in the letters of the screen's language.
+const kn = name => inScript(name, 'kn');
+function shownName(name, lang) {
+  if (lang === 'hi') return hi(name);
+  const own = name.replace(/ ka baby$/, ''), baby = own !== name;
+  return lang === 'kn' ? `${kn(own)}${baby ? ' ಅವರ ಮಗು' : ''}` : `${own}${baby ? "'s baby" : ''}`;
+}
+
 // "Meena, ward 4, 3 din late; Pooja Yadav, ward 1, aaj" in the screen's language.
 function lateList(list, lang) {
   return list.split('; ').map(item => {
     const [name, ward, when] = item.split(', ');
     const n = Number(when.match(/\d+/)?.[0]);
     const late = { hi: [`${n} दिन देर`, 'आज'], en: [`${n} ${n === 1 ? 'day' : 'days'} late`, 'due today'], kn: [`${n} ದಿನ ತಡ`, 'ಇಂದು'] }[lang];
-    const shownName = lang === 'hi' ? hi(name) : name.replace(' ka baby', '\'s baby');
-    return `${shownName} (${lang === 'hi' ? 'वार्ड' : lang === 'kn' ? 'ವಾರ್ಡ್' : 'ward'} ${ward.replace('ward ', '')}, ${n ? late[0] : late[1]})`;
+    return `${shownName(name, lang)} (${lang === 'hi' ? 'वार्ड' : lang === 'kn' ? 'ವಾರ್ಡ್' : 'ward'} ${ward.replace('ward ', '')}, ${n ? late[0] : late[1]})`;
   }).join('; ');
 }
 
@@ -133,16 +140,17 @@ export const DANGER_WORDS = {
 };
 export function referralMessage(visit, patient, lang = 'en') {
   if (!visit?.flags?.length || !patient) return null;
-  const date = new Date(`${visit.date}T00:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  const word = (h, e, k) => ({ hi: h, en: e, kn: k }[lang]);
+  const date = dayMonth(visit.date, lang);
   const readings = [
-    visit.bp_systolic != null ? `BP ${visit.bp_systolic}/${visit.bp_diastolic ?? '?'}` : null,
-    visit.hb != null ? `Hb ${visit.hb}` : null,
-    visit.weight_kg != null ? `${lang === 'hi' ? 'वज़न' : lang === 'kn' ? 'ತೂಕ' : 'Weight'} ${visit.weight_kg} kg` : null,
+    visit.bp_systolic != null ? `${word('बीपी', 'BP', 'ಬಿಪಿ')} ${visit.bp_systolic}/${visit.bp_diastolic ?? '?'}` : null,
+    visit.hb != null ? `${word('एचबी', 'Hb', 'ಎಚ್‌ಬಿ')} ${visit.hb}` : null,
+    visit.weight_kg != null ? `${word('वज़न', 'Weight', 'ತೂಕ')} ${visit.weight_kg} ${word('किलो', 'kg', 'ಕೆಜಿ')}` : null,
   ].filter(Boolean).join(', ');
   const danger = visit.flags.map(f => DANGER_WORDS[f]?.[lang] ?? f).join(', ');
   const baby = patient.kind === 'newborn';
-  if (lang === 'hi') return `ASHA Vaani रेफ़रल: ${hi(patient.name)}${baby ? ' का बच्चा' : ''}, वार्ड ${patient.ward}. ${date}${readings ? `: ${readings}` : ''}. खतरा: ${danger}. कृपया आज ही देखें।`;
-  if (lang === 'kn') return `ASHA Vaani ರೆಫರಲ್: ${patient.name}${baby ? ' ಅವರ ಮಗು' : ''}, ವಾರ್ಡ್ ${patient.ward}. ${date}${readings ? `: ${readings}` : ''}. ಅಪಾಯ: ${danger}. ದಯವಿಟ್ಟು ಇಂದೇ ನೋಡಿ.`;
+  if (lang === 'hi') return `आशा वाणी रेफ़रल: ${hi(patient.name)}${baby ? ' का बच्चा' : ''}, वार्ड ${patient.ward}. ${date}${readings ? `: ${readings}` : ''}. खतरा: ${danger}. कृपया आज ही देखें।`;
+  if (lang === 'kn') return `ಆಶಾ ವಾಣಿ ರೆಫರಲ್: ${kn(patient.name)}${baby ? ' ಅವರ ಮಗು' : ''}, ವಾರ್ಡ್ ${patient.ward}. ${date}${readings ? `: ${readings}` : ''}. ಅಪಾಯ: ${danger}. ದಯವಿಟ್ಟು ಇಂದೇ ನೋಡಿ.`;
   return `ASHA Vaani referral: ${patient.name}${baby ? '\'s baby' : ''}, ward ${patient.ward}. ${date}${readings ? `: ${readings}` : ''}. Danger sign: ${danger}. Please see her today.`;
 }
 
@@ -154,17 +162,17 @@ function reportLine(text, lang) {
   const m = text.match(/^Is mahine ki report taiyaar hai: (\d+) visit, (\d+) khatre, (\d+) refer, ANM ne (\d+) dekhe/);
   if (!m) return null;
   const [, total, danger, referred, seen] = m;
-  if (lang === 'hi') return `महीने की रिपोर्ट तैयार है: ${total} विज़िट, ${danger} खतरे, ${referred} रेफ़र, ANM ने ${seen} देखे।`;
-  if (lang === 'kn') return `ತಿಂಗಳ ವರದಿ ಸಿದ್ಧವಾಗಿದೆ: ${total} ಭೇಟಿ, ${danger} ಅಪಾಯ, ${referred} ರೆಫರ್, ANM ನೋಡಿದ್ದು ${seen}.`;
+  if (lang === 'hi') return `महीने की रिपोर्ट तैयार है: ${total} विज़िट, ${danger} खतरे, ${referred} रेफ़र, एएनएम ने ${seen} देखे।`;
+  if (lang === 'kn') return `ತಿಂಗಳ ವರದಿ ಸಿದ್ಧವಾಗಿದೆ: ${total} ಭೇಟಿ, ${danger} ಅಪಾಯ, ${referred} ರೆಫರ್, ಎಎನ್‌ಎಂ ನೋಡಿದ್ದು ${seen}.`;
   return `Your monthly report is ready: ${total} ${total === '1' ? 'visit' : 'visits'}, ${danger} ${danger === '1' ? 'danger sign' : 'danger signs'}, ${referred} referred, ${seen} seen by the ANM.`;
 }
 
 // "Zyada khatra: Pooja Yadav, ward 1, BP 150/95, refer baaki; ..." in the screen's language.
 function riskList(text, lang) {
-  const status = { 'refer baaki': { hi: 'रेफ़र करना बाकी', en: 'still to refer', kn: 'ರೆಫರ್ ಬಾಕಿ' }, 'ANM baaki': { hi: 'ANM का देखना बाकी', en: 'waiting for the ANM', kn: 'ANM ನೋಡುವುದು ಬಾಕಿ' }, 'ANM ne dekha': { hi: 'ANM ने देखा', en: 'ANM saw her', kn: 'ANM ನೋಡಿದರು' } };
+  const status = { 'refer baaki': { hi: 'रेफ़र करना बाकी', en: 'still to refer', kn: 'ರೆಫರ್ ಬಾಕಿ' }, 'ANM baaki': { hi: 'एएनएम का देखना बाकी', en: 'waiting for the ANM', kn: 'ಎಎನ್‌ಎಂ ನೋಡುವುದು ಬಾಕಿ' }, 'ANM ne dekha': { hi: 'एएनएम ने देखा', en: 'ANM saw her', kn: 'ಎಎನ್‌ಎಂ ನೋಡಿದರು' } };
   const items = text.replace('Zyada khatra: ', '').replace(/\.$/, '').split('; ').map(item => {
     const [name, ward, reading, step] = item.split(', ');
-    const shown = lang === 'hi' ? hi(name) : name.replace(' ka baby', lang === 'kn' ? ' ಅವರ ಮಗು' : "'s baby");
+    const shown = shownName(name, lang);
     return `${shown} (${{ hi: 'वार्ड', en: 'ward', kn: 'ವಾರ್ಡ್' }[lang]} ${ward.replace('ward ', '')}): ${Object.values(SYMPTOMS).reduce((r, x) => r.replace(x.roman, x[lang]), reading).replace('kilo', { hi: 'किलो', en: 'kg', kn: 'ಕೆಜಿ' }[lang]).replace('BP', { hi: 'बीपी', en: 'BP', kn: 'ಬಿಪಿ' }[lang])}, ${status[step][lang]}`;
   });
   return `${{ hi: 'ज़्यादा खतरा', en: 'High risk', kn: 'ಹೆಚ್ಚು ಅಪಾಯ' }[lang]}: ${items.join('; ')}`;
@@ -174,11 +182,11 @@ function riskList(text, lang) {
 function referralList(text, lang) {
   const part = re => text.match(re)?.[1]?.split('; ').map(item => {
     const [name, ward] = item.split(', ');
-    const shown = lang === 'hi' ? hi(name) : lang === 'kn' ? name.replace(' ka baby', ' ಅವರ ಮಗು') : name.replace(' ka baby', "'s baby");
+    const shown = shownName(name, lang);
     return `${shown} (${{ hi: 'वार्ड', en: 'ward', kn: 'ವಾರ್ಡ್' }[lang]} ${ward.replace('ward ', '')})`;
   }).join('; ');
   const refer = part(/Refer baaki: ([^.]*)\./), see = part(/ANM ka dekhna baaki: ([^.]*)\./);
-  const words = { hi: ['रेफ़र करना बाकी', 'ANM का देखना बाकी'], en: ['Still to refer', 'Waiting for the ANM'], kn: ['ರೆಫರ್ ಬಾಕಿ', 'ANM ನೋಡುವುದು ಬಾಕಿ'] }[lang];
+  const words = { hi: ['रेफ़र करना बाकी', 'एएनएम का देखना बाकी'], en: ['Still to refer', 'Waiting for the ANM'], kn: ['ರೆಫರ್ ಬಾಕಿ', 'ಎಎನ್‌ಎಂ ನೋಡುವುದು ಬಾಕಿ'] }[lang];
   return [refer ? `${words[0]}: ${refer}.` : '', see ? `${words[1]}: ${see}.` : ''].filter(Boolean).join(' ');
 }
 
@@ -304,12 +312,12 @@ export function spokenEnglish(reply, state, { patient = null, saved = false, mon
 export const KN = {
   fields: { bp: 'ಬಿಪಿ', bp_systolic: 'ಬಿಪಿ', bp_diastolic: 'ಬಿಪಿ', hb: 'ಎಚ್‌ಬಿ', weight_kg: 'ತೂಕ', months_pregnant: 'ತಿಂಗಳು' },
   warnings: {
-    bp_pregnancy: 'ಎಚ್ಚರಿಕೆ: ಬಿಪಿ ಹೆಚ್ಚಾಗಿದೆ. ಇಂದೇ ANM ಬಳಿ ಕಳುಹಿಸಿ.',
-    severe_anaemia: 'ಎಚ್ಚರಿಕೆ: ತೀವ್ರ ರಕ್ತಹೀನತೆ. ಇಂದೇ ANM ಬಳಿ ಕಳುಹಿಸಿ.',
-    low_birth_weight: 'ಎಚ್ಚರಿಕೆ: ಮಗುವಿನ ತೂಕ ಕಡಿಮೆ. ಇಂದೇ ANM ಬಳಿ ಕಳುಹಿಸಿ.',
+    bp_pregnancy: 'ಎಚ್ಚರಿಕೆ: ಬಿಪಿ ಹೆಚ್ಚಾಗಿದೆ. ಇಂದೇ ಎಎನ್‌ಎಂ ಬಳಿ ಕಳುಹಿಸಿ.',
+    severe_anaemia: 'ಎಚ್ಚರಿಕೆ: ತೀವ್ರ ರಕ್ತಹೀನತೆ. ಇಂದೇ ಎಎನ್‌ಎಂ ಬಳಿ ಕಳುಹಿಸಿ.',
+    low_birth_weight: 'ಎಚ್ಚರಿಕೆ: ಮಗುವಿನ ತೂಕ ಕಡಿಮೆ. ಇಂದೇ ಎಎನ್‌ಎಂ ಬಳಿ ಕಳುಹಿಸಿ.',
     ...WARNINGS_KN,
   },
-  visits: { ANC: 'ಗರ್ಭಿಣಿ ತಪಾಸಣೆ (ANC)', PNC: 'ಹೆರಿಗೆಯ ನಂತರ (PNC)', newborn: 'ನವಜಾತ ಶಿಶು', immunisation: 'ಲಸಿಕೆ ಭೇಟಿ', TB: 'ಟಿಬಿ' },
+  visits: { ANC: 'ಗರ್ಭಿಣಿ ತಪಾಸಣೆ (ಎಎನ್‌ಸಿ)', PNC: 'ಹೆರಿಗೆಯ ನಂತರ (ಪಿಎನ್‌ಸಿ)', newborn: 'ನವಜಾತ ಶಿಶು', immunisation: 'ಲಸಿಕೆ ಭೇಟಿ', TB: 'ಟಿಬಿ' },
   medicines: { iron: 'ಐರನ್', calcium: 'ಕ್ಯಾಲ್ಸಿಯಂ', ORS: 'ORS', paracetamol: 'ಪ್ಯಾರಸಿಟಮಾಲ್', vaccine: 'ಲಸಿಕೆ', tablet: 'ಮಾತ್ರೆ' },
 };
 
@@ -337,7 +345,7 @@ const FIXED_KN = [
   [/BP liya tha\?/, 'ಬಿಪಿ ನೋಡಿದಿರಾ? ಸಂಖ್ಯೆ ಹೇಳಿ, ಇಲ್ಲವೇ “ತೆಗೆದುಕೊಂಡಿಲ್ಲ” ಎನ್ನಿ.'],
   [/vajan liya tha\?/, 'ಮಗುವಿನ ತೂಕ ನೋಡಿದಿರಾ? ಕೆಜಿಯಲ್ಲಿ ಹೇಳಿ, ಇಲ್ಲವೇ “ತೆಗೆದುಕೊಂಡಿಲ್ಲ” ಎನ್ನಿ.'],
   [/^Koi visit baaki nahi/, 'ಯಾವುದೇ ಭೇಟಿ ಬಾಕಿ ಇಲ್ಲ.'],
-  [/ko ANM ne dekh liya/, 'ANM ನೋಡಿದ್ದಾರೆ ಎಂದು ಬರೆಯಲಾಗಿದೆ.'],
+  [/ko ANM ne dekh liya/, 'ಎಎನ್‌ಎಂ ನೋಡಿದ್ದಾರೆ ಎಂದು ಬರೆಯಲಾಗಿದೆ.'],
   [/ka refer nahi hua hai/, 'ಇನ್ನೂ ರೆಫರ್ ಮಾಡಿಲ್ಲ. ಮೊದಲು ರೆಫರ್ ಮಾಡಿ.'],
   [/ka referral likh diya\.$/, 'ರೆಫರಲ್ ಬರೆಯಲಾಗಿದೆ.'],
 ];
@@ -347,7 +355,7 @@ function kannadaText(reply, state, { patient, saved, monthCount, suggest }) {
   const text = Object.values(WARNINGS).reduce((t, warning) => t.replace(warning, ''), reply).trim() || reply;
   const known = FIXED_KN.find(([pattern]) => pattern.test(text));
   if (known) return known[1];
-  if (/ki visit khuli hai/.test(text)) return `ಮೊದಲು ${patient?.name ?? state.candidates[0]?.name ?? state.newName} ಅವರ ಭೇಟಿ ಮುಗಿಸಿ, ಅಥವಾ ರದ್ದು ಮಾಡಿ.`;
+  if (/ki visit khuli hai/.test(text)) return `ಮೊದಲು ${kn(patient?.name ?? state.candidates[0]?.name ?? state.newName)} ಅವರ ಭೇಟಿ ಮುಗಿಸಿ, ಅಥವಾ ರದ್ದು ಮಾಡಿ.`;
   const month = text.match(/^Is mahine: .*kul (\d+)\.$/);
   if (month) return `ಈ ತಿಂಗಳು ಒಟ್ಟು ${month[1]} ಭೇಟಿ.`;
   const report = reportLine(text, 'kn');
@@ -358,7 +366,7 @@ function kannadaText(reply, state, { patient, saved, monthCount, suggest }) {
   if (late) return `ಬಾಕಿ ಭೇಟಿಗಳು: ${lateList(late[1], 'kn')}`;
   if (/^Kal aapko jaana hai/.test(text)) return 'ನಾಳೆಯ ಭೇಟಿಗಳು ಕೆಳಗೆ ಇವೆ.';
   const d = state.draft;
-  if (state.mode === 'need_info') return `${text.split('. ')[0].replace(' ka baby', ' ಅವರ ಮಗು')}. ಭೇಟಿಯಲ್ಲಿ ಏನು ಮಾಡಿದಿರಿ?`;
+  if (state.mode === 'need_info') return `${shownName(text.split('. ')[0], 'kn')}. ಭೇಟಿಯಲ್ಲಿ ಏನು ಮಾಡಿದಿರಿ?`;
   if (state.mode === 'fix') {
     const field = state.pending;
     if (d[field] != null && !plausible(field, d[field])) return `${KN.fields[field]} ${d[field]} ಸಾಧ್ಯವಿಲ್ಲ. ಮತ್ತೆ ಹೇಳಿ.`;
@@ -376,13 +384,13 @@ function kannadaText(reply, state, { patient, saved, monthCount, suggest }) {
     if (text.startsWith('Haan ya nahi')) return 'ಹೌದು ಅಥವಾ ಇಲ್ಲ ಎಂದು ಹೇಳಿ.';
     if (text.endsWith('Sahi hai?')) return state.pending ? `${KN.fields[state.pending]} ಸರಿಯೇ?` : 'ಇದು ಸರಿಯೇ?';
   }
-  if (state.mode === 'pick') return `ಯಾವ ${state.candidates[0].name.split(' ')[0]}? ${state.candidates.map(p => `ವಾರ್ಡ್ ${p.ward}`).join(' ಅಥವಾ ')}`;
-  if (state.mode === 'confirm_name') return `${state.candidates[0].name} ಎಂದು ಹೇಳಿದಿರಾ?`;
-  if (state.mode === 'new_patient') return `${state.newName} ಹೊಸ ರೋಗಿ. ಸೇರಿಸಲೇ?`;
-  if (state.mode === 'new_mother') return `ಇದು ${motherOf(state).name} ಅವರ ಸ್ವಂತ ಭೇಟಿ, ಮಗುವಿನದಲ್ಲ. ಅವರನ್ನು ಹೊಸ ರೋಗಿಯಾಗಿ ಸೇರಿಸಲೇ? (ವಾರ್ಡ್ ${motherOf(state).ward})`;
-  if (state.mode === 'new_baby') return `${motherOf(state).name} ಅವರ ಮಗು (ವಾರ್ಡ್ ${motherOf(state).ward}) ಹೊಸ ರೋಗಿ. ಸೇರಿಸಲೇ?`;
-  if (state.mode === 'new_ward') return `${state.newName} ಯಾವ ವಾರ್ಡ್‌ನಲ್ಲಿದ್ದಾರೆ?`;
-  if (state.mode === 'new_kind') return `${state.newName} ಗರ್ಭಿಣಿಯೇ?`;
+  if (state.mode === 'pick') return `ಯಾವ ${kn(state.candidates[0].name.split(' ')[0])}? ${state.candidates.map(p => `ವಾರ್ಡ್ ${p.ward}`).join(' ಅಥವಾ ')}`;
+  if (state.mode === 'confirm_name') return `${kn(state.candidates[0].name)} ಎಂದು ಹೇಳಿದಿರಾ?`;
+  if (state.mode === 'new_patient') return `${kn(state.newName)} ಹೊಸ ರೋಗಿ. ಸೇರಿಸಲೇ?`;
+  if (state.mode === 'new_mother') return `ಇದು ${kn(motherOf(state).name)} ಅವರ ಸ್ವಂತ ಭೇಟಿ, ಮಗುವಿನದಲ್ಲ. ಅವರನ್ನು ಹೊಸ ರೋಗಿಯಾಗಿ ಸೇರಿಸಲೇ? (ವಾರ್ಡ್ ${motherOf(state).ward})`;
+  if (state.mode === 'new_baby') return `${kn(motherOf(state).name)} ಅವರ ಮಗು (ವಾರ್ಡ್ ${motherOf(state).ward}) ಹೊಸ ರೋಗಿ. ಸೇರಿಸಲೇ?`;
+  if (state.mode === 'new_ward') return `${kn(state.newName)} ಯಾವ ವಾರ್ಡ್‌ನಲ್ಲಿದ್ದಾರೆ?`;
+  if (state.mode === 'new_kind') return `${kn(state.newName)} ಗರ್ಭಿಣಿಯೇ?`;
   return englishText(reply, state, { patient, saved, monthCount });
 }
 

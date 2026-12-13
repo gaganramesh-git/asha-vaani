@@ -187,6 +187,8 @@ export function extract(sentence, today) {
   const lost = label => new RegExp(`\\b(?:${label})${GAP}${LOST_POINT}`).test(s);
   if (lost('hb|hemoglobin|haemoglobin')) unclear.push('hb');
   else take('hb', s.match(new RegExp(`\\b(?:hb|hemoglobin|haemoglobin)${GAP}${NUM}`)));
+  // "Pooja's Hb is low": Hb was said but no number, so it is asked for.
+  if (f.hb == null && !unclear.includes('hb') && /\b(?:hb|hemoglobin)\b/.test(s) && !declined(s, 'hb|hemoglobin') && !/\b(?:what|which|who|how|kya|kitna|eshtu|test)\b/.test(s)) unclear.push('hb');
 
   const gramsOnly = s.match(/(?<![\d.])(\d{4})\s+(?:grams?|gm|g)\b/) || s.match(/\b(?:weight|vajan|wajan|wazan)\s+(?:[a-z]+\s+){0,2}(\d{3})\s+(?:grams?|gm|g)\b/);
   const kiloGram = s.match(new RegExp(`${NUM}\\s+(?:${KILO})\\s+(?:aur\\s+)?(\\d{2,3})\\s+(?:gram|grams|gm|g)\\b`));
@@ -264,6 +266,14 @@ export const declined = (s, label) => new RegExp(`\\b(?:${label})\\b(?:\\s+[a-z]
 
 export const isSkip = s => /\b(not know|not sure|not (taken|measured|checked|take|measure|check|available|remember)|no idea|leave it|pata nahi|nahi pata|nahi (liya|kiya|dekha|napa|mila)|skip)\b/.test(s);
 
+// She has made the referral: "referred Pooja", "referral done", "hospital bhej diya". A plan or a doubt ("should be referred") is not a referral.
+const DID = 'diya|kiya|di|ki(?=$| hai| thi)|ho gay[aei]|ho gai|ho chuk[aei]|done|given|gave|made|sent|aytu|ayitu|agide';
+const PLACE = 'anm|hospital|aspatal|aspatre\\w*|phc|chc|clinic|doctor';
+const SENT = 'sent|bheja|bheji|bhej (?:diya|di|chuk[aei])|kaluhisid\\w*';
+const REFERRED = new RegExp(`\\breferred\\b|\\brefer (?:kar )?(?:${DID})\\b|\\breferral (?:kar |de |bana |likh )?(?:${DID})\\b|\\b(?:gave|given|made|did|done)\\b.*\\breferral\\b|` +
+  `^(?!.*\\b(?:reports?|message|photo|sample|sai[mn]pal|blood|khoon|home|ghar)\\b)(?:.*\\b(?:${SENT})\\b.*\\b(?:${PLACE})\\b|.*\\b(?:${PLACE})\\b.*\\b(?:${SENT})\\b)`);
+const NOT_YET = /\b(?:not|nahi|nai|never|who|whom|should|needs?|must|will|shall|have to|has to|to be|going to|want|if|karna|karana|karani|karni|karung[ai]|karunga|karenge|karegi|madabeku|madbeku|madona|madi|madutt\w*|madt\w*)\b/;
+
 // Words that make a sentence a question about the list, not a visit.
 const ASKING = /\b(who|whom|where|what|which|kaun|kis|kisko|kiske|kiska|kahan|list|schedule|plan|homes?|houses?|visits)\b/;
 export const questionType = s => {
@@ -281,6 +291,8 @@ export const questionType = s => {
   if (/\bkal\b/.test(s) && /\b(kis|kisko|kiske|kiska|kaun|kahan|list)\b/.test(s)) return 'followups';
   if (/\bwho\b.*\b(visit|see)\b|\btomorrow s? ?visits?\b|\bvisits? tomorrow\b/.test(s) || /\bkiske (paas|yahan|ghar)\b/.test(s) || /\bkal\b.*\b(kiske|kis|kaun)\b/.test(s)) return 'followups';
   if (/\b(kitna kaam|kitne visit|kitni visit|kitna visit|how many visits|total visits)\b/.test(s) || (/\bthis month\b/.test(s) && /\b(visits|count|work|total|how)\b/.test(s))) return 'month';
-  if (/\breferred\b|\brefer (kar )?(diya|kiya|ho gaya)\b/.test(s) && !/\b(not|nahi|nai|never)\b/.test(s)) return 'referred';
+  if (REFERRED.test(s) && !NOT_YET.test(s)) return 'referred';
+  // Any other mention ("referrals", "need to refer Pooja") is answered with who is still to be referred. Nothing is marked.
+  if (/\brefer(?:red|rals?)?\b/.test(s)) return 'referrals';
   return null;
 };
