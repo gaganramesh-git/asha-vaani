@@ -488,7 +488,7 @@ function answerQuestion(state, type, s) {
     return reply(state, list.length ? `Zyada khatra: ${list.join('; ')}.` : 'Kisi patient mein khatra nahi dikha.');
   }
   if (type === 'done') { // the five latest are said; the screen has them all
-    const today = /\b(today|aaj)\b/.test(s);
+    const today = /\b(today|aaj|ivattu)\b/.test(s);
     const made = state.visits.filter(v => (!today || v.date === state.today) && state.patients.some(p => p.id === v.patient_id));
     const who = made.slice(-5).reverse().map(v => { const p = state.patients.find(x => x.id === v.patient_id); return `${label(p)}, ward ${p.ward}`; });
     return reply(state, `${today ? 'Aaj ho chuki' : 'Ho chuki'} visit ${made.length}${who.length ? `: ${who.join('; ')}` : ''}.`, { done: true });
@@ -1002,7 +1002,7 @@ export function handle(previous, utterance, ctx = {}) {
   // A sentence carrying health data is a visit, even if it also contains a command phrase.
   const fields = extract(s, state.today);
   const asked = questionType(s);
-  if (asked === 'referred') delete fields.visit_type; // "referred Rekha's baby" is not a visit
+  if (['referred', 'highrisk'].includes(asked)) delete fields.visit_type; // "referred Rekha's baby", "high risk pregnant women": not a visit
   const named = matchPatients(s, state.patients);
   // "Sunita ke ghar gayi, baaki visit kal" is about a visit to Sunita, not the overdue list.
   const question = hasCareData(fields) || (['overdue', 'report', 'highrisk', 'done'].includes(asked) && named.exact && named.found.length) ? null : asked;

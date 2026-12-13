@@ -278,14 +278,14 @@ const NOT_YET = /\b(?:not|nahi|nai|never|who|whom|should|needs?|must|will|shall|
 // Words that make a sentence a question about the list, not a visit.
 const ASKING = /\b(who|whom|where|what|which|kaun|kis|kisko|kiske|kiska|kahan|list|schedule|plan|homes?|houses?|visits)\b/;
 // "tell me the high risk patients", "hai risk vale marij dikhao", "apayada rogigala patti"; or just "high risk".
-const RISK = /\b(?:high ?risk|hai risk|at risk|risky|danger|khata?r[ae]|apaya\w*)\b/;
-const ASKS_LIST = /\b(?:who|whom|which|what|lists?|show|give|tell|get|see|patients|women|people|how many|kaun|kis|kisko|kiske|kiska|kitne|dikha\w*|bata\w*|suchi|soochi|marij\w*|mareej\w*|yar\w*|patti|torisi\w*|kodi|heli|rogi\w*)\b/;
-const ONLY_RISK = /^(?:the )?(?:high ?risk|hai risk)(?: list)?$/;
+const RISK = /\b(?:high ?risk|hai ?risk|jokhim|ganbhira|gambhira|at risk|risky|danger|khata?r[ae]|apaya\w*)\b/;
+const ASKS_LIST = /\b(?:who|whom|which|what|lists?|show|give|tell|get|see|patients|women|people|how many|kaun|kis|kisko|kiske|kiska|kisak[aie]|kitne|dikha\w*|bata\w*|suchi|soochi|marij\w*|mareej\w*|yar\w*|yava|patti|toris\w*|kodi|heli|rogi\w*|pesh[ae]nt\w*|mahila\w*|aurat\w*|apayada pregnant)\b/;
+const ONLY_RISK = /^(?:the )?(?:high ?risk|hai ?risk)(?: list)?$/;
 // Visits already made: "list of visits done", "ho chuki visit dikhao", "mugida bhetigala patti". Not "visit not done", and not a count for the month.
-const DONE = /\b(?:done|dan|completed?|finished|saved|past|previous|ho chuki|ho gayi|puri hui|pichhli|pichli|mugida|ada)\b/;
-const VISITED = s => !/\b(?:not|nahi|nai|baaki|baki|due|left|pending|next|tomorrow|kal|this month|is mahine|report)\b/.test(s) && (!/\bhow many\b/.test(s) || /\b(?:today|aaj)\b/.test(s)) &&
-  (/\b(?:who|whom|which)\b.*\b(?:(?:did|have) i (?:visit(?:ed)?|see|seen)|i (?:have )?visited)\b/.test(s) ||
-    (/\b(?:visits?|bheti\w*)\b/.test(s) && DONE.test(s) && (ASKS_LIST.test(s) || /^(?:my |the |all )?(?:visits? (?:done|dan|completed)|(?:completed|past|previous) visits|ho chuki visit|puri hui visit|(?:mugida|ada) (?:bheti\w*|visits?))(?: today| aaj)?$/.test(s))));
+const DONE = /\b(?:done|dan|completed?|finished|saved|past|previous|ho chuki|ho gay?i|hui|puri|pichha?li|pichli|kamplited|ka[mn]plit|mugida|mugisida|mugidide|agir[uo]\w*|agive|agide|ada|madida|hindina)\b/;
+const VISITED = s => !/\b(?:not|nahi|nai|baaki|baki|chhoo?t\w*|chhuti|missed|overdue|due|left|pending|next|tomorrow|kal|this month|is mahine|report)\b/.test(s) && (!/\bhow many\b/.test(s) || /\b(?:today|aaj)\b/.test(s)) &&
+  (/\b(?:who|whom|which)\b.*\b(?:(?:did|have) i (?:visit(?:ed)?|see|seen)|i (?:have )?visited)\b/.test(s) || /\bkiske (?:ghar|paas|yahan) ga(?:i|yi|ya) th[ia]\b|\bkisaki visit ki$|\bwho home hogidde\b|^nanu who visits$|^(?:my |meri |nanna )?(?:visits? ki list|visits? list|list of visits|bhetigala patti)\b/.test(s) ||
+    (/\b(?:visits?|vijits|bheti\w*)\b/.test(s) && DONE.test(s) && (ASKS_LIST.test(s) || /^(?:my |the |all |today |aaj |ivattu )*(?:visits? (?:done|dan|completed)|(?:completed|past|previous|ho chuki|puri hui|ki hui|pichha?li|mugida|mugisida|agir[uo]\w*|ada|madida|hindina) (?:bheti\w*|visits?))(?: today| aaj)?$/.test(s))));
 export const questionType = s => {
   // "help", "what can I say", "aap kya kar sakte ho".
   if (/^(?:please )?(?:help|madad|sahayata)(?: (?:me|please|karo|chahiye|beku|madi|kar 2|kijiye))*$/.test(s) ||
@@ -295,7 +295,7 @@ export const questionType = s => {
   if ((RISK.test(s) && ASKS_LIST.test(s)) || ONLY_RISK.test(s)) return 'highrisk';
   if (VISITED(s)) return 'done';
   if (/\b(referrals?|refer)\b/.test(s) && /\b(baaki|baki|pending|kitne|kitna|how many|who|whom|which|kaun|kiska|kiske|list|left|needs?)\b/.test(s)) return 'referrals';
-  if (/\b(baaki|baki|overdue|missed|miss|chhoot|chhut|reh gay[aie]|rah gay[aie])\b/.test(s) && /\b(kaun|kiske|kis|kiska|who|whom|which|visits?|ghar|homes?)\b/.test(s)) return 'overdue';
+  if (/\b(baaki|baki|overdue|missed|miss|chhoot|chhut|reh gay[aie]|rah gay[aie])\b/.test(s) && /\b(kaun|kiske|kis|kiska|who|whom|which|visits?|bheti\w*|ghar|homes?)\b/.test(s)) return 'overdue';
   if (/\b(today|aaj)\b/.test(s) && ASKING.test(s)) return 'today';
   if (/\banm\b/.test(s) && /\b(dekh|dekha|dekhi|saw|seen|checked|examined)\b/.test(s) && !/\b(not|nahi|nai|never)\b/.test(s)) return 'seen';
   if (/\btomorrow\b/.test(s) && (ASKING.test(s) || /\bfollow ?ups\b/.test(s))) return 'followups';

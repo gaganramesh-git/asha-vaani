@@ -27,7 +27,7 @@ const FIRST_WORD_MS = 10000; // how long to wait for her to begin
 const withoutRepeats = parts => parts.filter((p, i) => !(parts[i + 1] && /[^\d\s.]/.test(p) && `${parts[i + 1]} `.toLowerCase().startsWith(`${p} `.toLowerCase())));
 
 // "Start", "शुरू करो", "ಶುರು ಮಾಡಿ": returns what was said after it ('' when nothing), or null when the phrase does not begin with it.
-const START = /^(?:(?:ok|okay|hey|please|asha|vaani|vani|mic|ओके|माइक|आशा|वाणी|ಓಕೆ|ಮೈಕ್|ಆಶಾ|ವಾಣಿ)[\s,]+)*(?:start|begin|shuru|स्टार्ट|शुरू|शुरु|चालू|ಸ್ಟಾರ್ಟ್|ಶುರು|ಪ್ರಾರಂಭ|ಪ್ರಾರಂಭಿಸಿ|ಆರಂಭ|ಆರಂಭಿಸಿ)(?=[\s,.!।]|$)(?:[\s,.!।]+(?:start|now|please|karo|kar|do|करो|करिए|करें|कीजिए|कर|दो|ಮಾಡಿ|ಮಾಡು)(?=[\s,.!।]|$))*[\s,.!।]*/i;
+const START = /^(?:(?:ok|okay|hey|please|asha|vaani|vani|mic|ओके|माइक|आशा|वाणी|ಓಕೆ|ಮೈಕ್|ಆಶಾ|ವಾಣಿ)[\s,]+)*(?:start|begin|shuru|आरंभ|आरम्भ|स्टार्ट|शुरू|शुरु|चालू|ಸ್ಟಾರ್ಟ್|ಶುರುಮಾಡಿ|ಶುರುಮಾಡು|ಶುರು|ಪ್ರಾರಂಭ|ಪ್ರಾರಂಭಿಸಿ|ಆರಂಭ|ಆರಂಭಿಸಿ)(?=[\s,.!।]|$)(?:[\s,.!।]+(?:start|now|please|karo|kar|do|करो|करिए|करें|कीजिए|कर|दो|हो|जाओ|ಮಾಡಿ|ಮಾಡು|ಮಾಡೋಣ)(?=[\s,.!।]|$))*[\s,.!।]*/i;
 export const startPhrase = text => (START.test(text.trim()) ? text.trim().replace(START, '') : null);
 
 function browserListener(cb, lang, isAnswer, startOnly) {
