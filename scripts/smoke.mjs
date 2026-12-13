@@ -88,6 +88,27 @@ try {
     await say(l === 'kn' ? 'ಪೂಜಾ ಬಿಪಿ 160 ಬೈ 110' : 'Pooja BP 160 by 110'); r[l] = !overflow(); } await reset(); return r;`);
   check('G7 BP 160/110 fits on a 360 px phone in every language', wide.hi && wide.en && wide.kn, JSON.stringify(wide));
 
+  // Three numbers are checked together: all of them large on the screen, one yes saves, and it fits a phone.
+  const joint = await a.evaluate(`${HELPERS} const r = {}; for (const l of ['hi', 'en', 'kn']) { await reset(); await lang(l);
+    await say(l === 'kn' ? 'ಪೂಜಾ ಬಿಪಿ 120 ಬೈ 80 ಎಚ್‌ಬಿ 10.5 ತೂಕ 52.5 ಕೆಜಿ' : 'Pooja BP 120 by 80 Hb 10.5 weight 52.5 kilo');
+    const big = $('focus-value').innerText.replace(/\\s/g, ''); const fits = !overflow() && !$('focus').hidden;
+    const widest = $('focus').querySelectorAll('.cell').length; const saved = await say(l === 'kn' ? 'ಹೌದು' : l === 'hi' ? 'haan' : 'yes');
+    await reset(); await say('Meena BP 160 by 110 Hb 10.5 weight 52.5 kilo'); if (overflow() || $('focus').hidden || $('focus').querySelectorAll('.cell').length <= widest) r.wide = 'too wide in ' + l; r[l] = { big, fits, ok: /120.*80.*10\\.5.*52\\.5/.test(big) && fits && /सेव|Saved|ಉಳಿಸ/.test(saved) }; } await reset(); return r;`);
+  check('G7 three numbers: all shown large, one yes saves, in every language', ['hi', 'en', 'kn'].every(l => joint[l].ok) && !joint.wide, JSON.stringify(joint));
+
+  // A saved BP is put right by voice: the new one is shown large, one yes changes the same visit.
+  const late = await a.evaluate(`${HELPERS} const r = {}; for (const [l, open, yes, fix] of [['hi', 'Pooja BP 120 by 80', 'haan', 'बीपी 120 बाय 80 नहीं 130 बाय 85 था'], ['en', 'Pooja BP 120 by 80', 'yes', 'her BP was 130 by 85, not the earlier one'], ['kn', 'ಪೂಜಾ ಬಿಪಿ 120 ಬೈ 80', 'ಹೌದು', 'ಬಿಪಿ 120 ಬೈ 80 ಅಲ್ಲ 130 ಬೈ 85']]) { await reset(); await lang(l);
+    await say(open); await say(yes); await say(fix); const big = $('focus-value').innerText.replace(/\\s/g, ''); const said = await say(yes); r[l] = { big, said, ok: /130.*85/.test(big) && /बदल दिया|Changed|ಬದಲಾಯಿಸಲಾಗಿದೆ/.test(said) }; } await reset(); return r;`);
+  check('a saved BP is corrected by voice in every language', ['hi', 'en', 'kn'].every(l => late[l].ok), JSON.stringify(late));
+
+  // "Visits done (N)": one tap shows every saved visit, not only the last few, with all that was recorded.
+  const done = await a.evaluate(`${HELPERS} const r = {}; for (const l of ['hi', 'en', 'kn']) { await reset(); await lang(l === 'hi' ? 'en' : 'hi'); await lang('en');
+    const had = Number($('done-count').textContent);
+    for (const v of ['Pooja BP 121 by 81, Hb 11, iron given, next visit on 20 December', 'Meena BP 122 by 82', 'Kamla BP 123 by 83', 'Pooja BP 124 by 84', 'Meena BP 125 by 85', 'Kamla BP 126 by 86', 'Pooja BP 127 by 87, 7 months pregnant']) { await say(v); for (let i = 0; i < 3 && !/Saved/.test($('ask').innerText); i++) await say('yes'); if (/\\?/.test($('ask').innerText)) await say('no'); }
+    await lang(l); $('record').open = false; $('show-done').click(); await w(100); const text = $('ledger').innerText; const top = $('done').getBoundingClientRect().top;
+    r[l] = { had, now: Number($('done-count').textContent), rows: document.querySelectorAll('#ledger li:not(.day)').length, open: $('record').open, top, over: overflow(), button: $('show-done').innerText, all: [121, 122, 123, 124, 125, 126, 127].every(n => text.includes(n + '/')), first: document.querySelector('#ledger li:not(.day)').innerText, last: [...document.querySelectorAll('#ledger li:not(.day)')].find(x => x.innerText.includes('121/')).innerText }; } await reset(); return r;`);
+  check('"Visits done" lists every saved visit with its details, in every language', Object.values(done).every(d => d.now === d.had + 7 && d.rows === d.now && d.open && !d.over && d.all && d.top >= 0 && d.top < 700 && /127/.test(d.first)) && /Hb 11/.test(done.en.last) && /Iron/.test(done.en.last) && /20 December/.test(done.en.last) && !/[A-Za-z]/.test(done.hi.last + done.kn.last), JSON.stringify(done));
+
   // In Kannada, the visit page shows no English interface words (names, BP, ANM, WhatsApp and SMS are the same in every language).
   const knPage = await a.evaluate(`${HELPERS} await reset(); await lang('kn'); $('record').open = true;
     await say('ಪೂಜಾ ಬಿಪಿ 120 ಬೈ 80'); $('cancel-visit').click(); await w(100);
@@ -119,13 +140,13 @@ try {
 
   // "Meena ka baby": a separate patient, shown as the baby everywhere, never the mother's weight.
   const baby = await a.evaluate(`${HELPERS} await reset(); await lang('hi'); const asked = await say('meena ka baby ka vazan 2.1 kilo'); const red = !$('banner').hidden; const over = overflow();
-    document.querySelector('#quick button').click(); await w(250); const who = $('who').innerText; await say('haan'); $('record').open = true; const row = document.querySelector('#ledger li').innerText; await reset(); return { asked, red, over, who, row };`);
+    document.querySelector('#quick button').click(); await w(250); const who = $('who').innerText; await say('haan'); $('record').open = true; const row = document.querySelector('#ledger li:not(.day)').innerText; await reset(); return { asked, red, over, who, row };`);
   check('G4 "Meena ka baby" is saved as the baby, not as Meena', /मीना का बच्चा/.test(baby.asked) && baby.red && !baby.over && /मीना का बच्चा/.test(baby.who) && /मीना का बच्चा/.test(baby.row) && /2\.1/.test(baby.row), JSON.stringify(baby));
 
   // Every main feature is one tap away on the main page, and the report opens by tap or voice without any drawer.
   const menu = {}; for (const l of ['hi', 'en', 'kn']) menu[l] = await a.evaluate(`${HELPERS} await reset(); await lang('${l}'); $('record').open = false;
     const seen = n => Boolean(n && n.offsetParent && n.getBoundingClientRect().height > 0);
-    const buttons = [...document.querySelectorAll('#shortcuts button')]; const visible = buttons.filter(seen).length, tall = buttons.every(b => b.offsetHeight >= 44); const over = overflow();
+    const buttons = [...document.querySelectorAll('#shortcuts button[data-say]')]; const visible = buttons.filter(seen).length, tall = buttons.every(b => b.offsetHeight >= 44); const over = overflow();
     const answers = []; for (const b of buttons) { b.click(); await w(250); answers.push($('ask').innerText); }
     const table = $('claim-table'); const byTap = $('claim').open && seen(table) && table.getBoundingClientRect().top < innerHeight; $('claim').open = false;
     await say('nanna monthly report ready maadu'); const byVoice = $('claim').open && seen(table);
@@ -259,22 +280,38 @@ try {
     const lit = () => $('mic').classList.contains('on');
     await lang('en'); await reset(); await say('Pooja BP 120 by 80'); out['typing alone never turns it on'] = !ears.on;
     await on(); out['one press turns it on'] = Boolean(ears.on) && lit();
-    await hear('Pooja BP 120 by 80'); await hear('yes'); await hear('no'); out['still on after a visit is saved'] = Boolean(ears.on) && lit();
+    await hear('Pooja BP 120 by 80'); const inVisit = lit(); await hear('yes'); await w(500); out['on through the visit, then it only waits'] = inVisit && Boolean(ears.on) && !lit() && /say .start/i.test($('mic-label').innerText);
+    const quiet = $('ask').innerText, kept = localStorage.length && JSON.stringify(localStorage); ears.on?.onresult({ results: [Object.assign([{ transcript: 'Sunita BP 160 by 110 what is for lunch', confidence: 0.9 }], { isFinal: true })] }); await w(100);
+    out['other people talking does not turn it on'] = !lit() && $('ask').innerText === quiet && !$('partial').innerText && JSON.stringify(localStorage) === kept;
+    await hear('start the meeting please'); await w(500); out['"start the meeting" does not turn it on'] = !lit() && $('ask').innerText === quiet && Boolean(ears.on);
+    await hear('start'); await w(100); out['"start" turns it on'] = lit() && /Whose visit/.test($('ask').innerText) && Boolean(ears.on);
+    await on(); $('mic').click(); await w(500); await hear('start Pooja BP 120 by 80'); out['"start" and the visit in one breath'] = lit() && /BP correct/.test($('ask').innerText);
+    await lang('hi'); await on(); $('mic').click(); await w(500); await hear('शुरू करो'); await w(100); const hiStart = lit(); await lang('kn'); await on(); $('mic').click(); await w(500); await hear('ಶುರು ಮಾಡಿ'); await w(100); out['"शुरू" and "ಶುರು" work too'] = hiStart && lit(); await lang('en');
+    await on(); $('mic').click(); await w(500); Date.now = () => real() + 700000; ears.on?.end('no-speech'); await w(600); out['fully off after ten minutes of waiting'] = !ears.on && !lit(); Date.now = real;
+    await on(); $('mic').click(); await w(500); $('mic').click(); await w(100); out['a press while it waits turns it on'] = lit() && Boolean(ears.on);
+    document.querySelector('[data-tab="howto"]').click(); await w(500); out['off on the How to use tab'] = !ears.on;
     await on(); ears.on?.end('no-speech'); await w(60); out['shown as on between turns'] = lit(); await w(500); out['still on after a long silence'] = Boolean(ears.on);
     ears.on?.end('network'); await w(1200); out['still on after a short network error'] = Boolean(ears.on);
     ears.on?.end('aborted'); await w(1500); out['still on after the phone cuts it'] = Boolean(ears.on);
     await on(); for (const t of ['uh', 'hmm uh', 'uh', 'uh hmm']) await hear(t); out['those words were unclear'] = /clear/i.test($('ask').innerText); out['still on after unclear words'] = Boolean(ears.on);
     await on(); await hear('Pooja BP 120 by 80'); $('quick').querySelector("button")?.click(); await w(100); out['still on after tapping an answer'] = Boolean(ears.on);
+    await on(); await hear('Pooja BP 120 by 80'); ears.on?.onresult({ results: [Object.assign([{ transcript: 'yes', confidence: 0.9 }], { isFinal: true })] }); await w(1400); out['one yes is enough, within 1.4 seconds'] = /^Saved/.test($('ask').innerText);
+    await on(); await hear('symptoms'); await hear('Pooja'); out['"symptoms" is asked about'] = /What symptoms/.test($('ask').innerText);
+    await hear('pale skin'); await hear('120 by 80'); await hear('yes'); out['a noted symptom asks about the ANM'] = /Refer to the ANM/.test($('ask').innerText);
+    await hear('yes'); $('record').open = true; out['a yes refers her, with the message ready'] = /Referral noted/.test($('ask').innerText) && decodeURIComponent(document.querySelector('#ledger a.wa')?.href ?? '').includes('pale skin');
     await lang('hi'); await w(500); out['still on after changing language, in the new one'] = ears.on?.lang === 'hi-IN'; await lang('en');
-    await on(); out['screen kept awake while on'] = awake; $('mic').click(); await w(600); out['a press with nothing said turns it off'] = !ears.on && !lit() && !awake;
+    await on(); out['screen kept awake while on'] = awake; $('mic').click(); await w(600); out['a press with nothing said: it only waits'] = !lit() && !awake;
     await on(); Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); await w(700); out['off while the page is out of sight'] = !ears.on;
     Object.defineProperty(document, 'hidden', { value: false, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); await w(400); out['on again when she comes back'] = Boolean(ears.on);
     await on(); ears.on?.onerror({ error: 'not-allowed' }); ears.on?.end(); await w(600); out['a blocked mic stops and says why'] = !ears.on && !lit() && /permission/i.test($('ask').innerText);
     await on(); for (let i = 0; i < 12 && ears.on; i++) { ears.on?.end('network'); await w(2700); } out['a lasting network failure stops and says so'] = !ears.on && !lit();
-    await on(); Date.now = () => real() + 130000; ears.on?.end('no-speech'); await w(600); out['off after two minutes with nothing understood'] = !ears.on && !lit() && !awake; Date.now = real;
+    await on(); Date.now = () => real() + 130000; ears.on?.end('no-speech'); await w(600); Date.now = real; out['only waits after two minutes with nothing understood'] = !lit() && !awake;
     await on(); slow = true; await hear('Pooja BP 120 by 80'); const first = voices.at(-1); $('quick').querySelector("button")?.click(); await w(60); first?.onend(); await w(100); out['never listens to its own voice'] = !ears.on;
     $('mic').click(); await w(60); out['a press while it speaks: she can talk at once'] = Boolean(ears.on);
-    $('reset').click(); await w(500); out['off after start again'] = !ears.on;
+    $('reset').click(); await w(500); out['only waits after start again'] = !lit();
+    for (const answer of ['prompt', 'granted']) { navigator.permissions.query = async () => ({ state: answer }); document.querySelector('[data-tab="howto"]').click(); await w(100); document.querySelector('[data-tab="register"]').click(); await w(500);
+      out[answer === 'granted' ? 'mic already allowed: "start" works before any press' : 'mic not allowed yet: never turns on by itself'] = answer === 'granted' ? Boolean(ears.on) && !lit() : !ears.on; }
+    slow = false; await hear('start'); await w(100); out['and that "start" turns it on'] = lit();
     return out;`);
   for (const [name, ok] of Object.entries(mic)) check(`G7 mic: ${name}`, ok);
 

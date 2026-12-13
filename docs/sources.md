@@ -35,7 +35,7 @@ Checked 30 Nov 2026. Sources behind the pitch deck. Numbers we worked out oursel
 
 | Symptom | Source |
 |---|---|
-| Mother: bleeding, headache, blurred vision, swelling of face or hands, fever (100.4 F or more), belly pain, trouble breathing, baby moving less, fluid leaking, dizziness or fainting | CDC, Urgent Maternal Warning Signs (15 May 2024): https://www.cdc.gov/hearher/maternal-warning-signs/index.html |
+| Mother: bleeding, headache, blurred vision, swelling of face or hands, fever (100.4 F or more), belly pain, trouble breathing, baby moving less, fluid leaking, dizziness or fainting, chest pain or fast-beating heart | CDC, Urgent Maternal Warning Signs (15 May 2024): https://www.cdc.gov/hearher/maternal-warning-signs/index.html |
 | Fits | WHO, Pre-eclampsia ("eclampsia (seizures)"): https://www.who.int/news-room/fact-sheets/detail/pre-eclampsia ; WHO newborn page below ("fits or convulsions") |
 | Newborn: feeding problems, reduced activity, difficult breathing, fever, fits, feels cold | WHO, Newborn mortality (14 Mar 2024): https://www.who.int/news-room/fact-sheets/detail/newborn-mortality |
 | Newborn: yellow skin | NOT FULLY VERIFIED: seen only in a search summary of the Health Ministry's ASHA job aid; the file itself did not open |
@@ -44,7 +44,7 @@ Checked 30 Nov 2026. Sources behind the pitch deck. Numbers we worked out oursel
 
 - The Health Ministry's MCP card and ASHA modules did not open or were too large to read, so these are CDC and WHO lists. A medical officer should check them against Indian guidance.
 - We flag any headache or belly pain in pregnancy unless she says "mild"; CDC and WHO say "severe". This errs towards referring.
-- Swelling elsewhere, vomiting and a plain cough are written down and read back, but are not flagged.
+- Swelling elsewhere, vomiting, a plain cough, pale skin, anaemia without an Hb number, loose motions, itching or rash, weakness, back or body pain, burning urine, no appetite, weight loss, night sweats, a cold, and anything in her own words are written down and read back, but are not flagged as danger signs: the lists above do not name them as urgent. The app asks whether to refer to the ANM, and the ASHA decides.
 
 ## Verification notes (read before using a number)
 

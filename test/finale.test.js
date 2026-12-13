@@ -49,9 +49,9 @@ test('3: a pregnant patient with no BP is asked for it once; "not taken" skips i
   const given = run('hi', 'Pooja ko iron diya', 'BP 120 by 80 tha');
   assert.deepEqual([given.state.draft.bp_systolic, given.state.draft.bp_diastolic, given.state.mode], [120, 80, 'readback']);
   for (const skip of ['nahi liya', 'BP nahi liya', 'pata nahi', 'not taken', 'skip']) {
+    // She heard the whole entry with the question, so "not taken" finishes the visit.
     const r2 = run('hi', 'Pooja ko iron diya', skip);
-    assert.equal(r2.state.mode, 'readback', skip);
-    assert.equal(run('hi', 'Pooja ko iron diya', skip, 'haan').state.visits.length, 1, skip);
+    assert.deepEqual([r2.state.mode, r2.state.visits.length, r2.state.visits[0].bp_systolic, r2.state.visits[0].medicines], ['idle', 1, null, ['iron']], skip);
   }
   const danger = run('hi', 'Pooja ko iron diya', 'BP 160 by 110');
   assert.deepEqual(danger.show.flags, ['bp_pregnancy']);
@@ -61,7 +61,7 @@ test('3: a pregnant patient with no BP is asked for it once; "not taken" skips i
   const baby = run('hi', 'Rekha ka baby, teeka laga');
   assert.deepEqual([baby.state.mode, baby.state.pending], ['ask_missing', 'weight_kg']);
   assert.deepEqual(run('hi', 'Rekha ka baby, teeka laga', '2.2 kilo').show.flags, ['low_birth_weight']);
-  assert.equal(run('hi', 'Rekha ka baby, teeka laga', 'vajan nahi liya').state.mode, 'readback');
+  assert.equal(run('hi', 'Rekha ka baby, teeka laga', 'vajan nahi liya').state.visits.length, 1);
   const en = run('en', 'Pooja, gave iron');
   for (const text of [screenText(en.say.text, en.state, { lang: 'en' }), spokenEnglish(en.say.text, en.state, { show: en.show })]) assert.match(text, /Was BP taken/);
   assert.match(screenText(en.say.text, en.state, {}), /बीपी लिया/);

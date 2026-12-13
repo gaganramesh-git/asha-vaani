@@ -32,12 +32,12 @@ test('KN: Hb, weight, newborn, skip and questions', () => {
   assert.deepEqual(run('ಪೂಜಾ ಎಚ್ ಬಿ 6.5').show.flags, ['severe_anaemia']);
   const baby = run('ರೇಖಾ ಮಗು ತೂಕ 2.2 ಕೆಜಿ');
   assert.deepEqual([d(baby).patient_id, d(baby).weight_kg, baby.show.flags], ['p3', 2.2, ['low_birth_weight']]);
-  assert.equal(run('ಪೂಜಾ ಐರನ್ ಕೊಟ್ಟೆ', 'ಬಿಪಿ ತೆಗೆದುಕೊಂಡಿಲ್ಲ').state.mode, 'readback');
-  assert.equal(run('ಪೂಜಾ ಐರನ್ ಕೊಟ್ಟೆ', 'ಗೊತ್ತಿಲ್ಲ').state.mode, 'readback');
+  assert.equal(run('ಪೂಜಾ ಐರನ್ ಕೊಟ್ಟೆ', 'ಬಿಪಿ ತೆಗೆದುಕೊಂಡಿಲ್ಲ').state.visits.length, 1);
+  assert.equal(run('ಪೂಜಾ ಐರನ್ ಕೊಟ್ಟೆ', 'ಗೊತ್ತಿಲ್ಲ').state.visits.length, 1);
   assert.match(run('ನಾಳೆ ಯಾರ ಮನೆಗೆ ಹೋಗಬೇಕು').say.text, /Meena/);
   assert.equal(run('ಕಮಲಾ ದೇವಿ ಮಗುವಿಗೆ ಲಸಿಕೆ ಕೊಟ್ಟೆ').state.draft.visit_type, 'immunisation');
   assert.equal(run('ಮೀನಾ ಮಾತ್ರೆ ಕೊಟ್ಟೆ').state.draft.patient_id, 'p4');
-  assert.equal(run('ಪೂಜಾ ಐರನ್ ಕೊಟ್ಟಿಲ್ಲ', 'ಬಿಪಿ ತೆಗೆದುಕೊಂಡಿಲ್ಲ').state.draft.medicines.length, 0, 'not given');
+  assert.equal(run('ಪೂಜಾ ಐರನ್ ಕೊಟ್ಟಿಲ್ಲ', 'ಬಿಪಿ ತೆಗೆದುಕೊಂಡಿಲ್ಲ').state.visits[0].medicines.length, 0, 'not given');
 });
 
 test('KN: the main questions, saves and warnings are shown in Kannada', () => {

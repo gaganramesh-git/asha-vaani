@@ -135,6 +135,7 @@ const knWord = w => KN_WORDS.get(w) ?? knVerbNot(w) ?? kannadaNumber(w) ?? kanna
 // "Hb", "hemoglobin" and "referral" come back from phones in many spellings ("हिमोग्लोबिन", "ऐच बी", "रिफर", "refered"): one form each.
 const CLEAR_HB = /\b(?:hechch|echch|h?e+t?ch|h?ai?t?ch)[\s.\u200c]*a?(?:bi|bee|b)\b/gi;
 const oneSpelling = text => text.replace(CLEAR_HB, ' hb ').replace(/\bha?e?i?mm?[aeo]* *gl[aeiou]+b[aeiou]+n\b/gi, 'hemoglobin')
+  .replace(/\b(?:preference|r(?:e+|i|ai)(?:ph|ff?)[ea]?r+[ea]?n(?:c|s|t)\w*)\b/gi, 'referral') // phones hear "referrals" as "reference"
   .replace(/\br(?:e+|i|ai)(?:ph|ff?)[ea]?r+(al+s?|als|ed|d)?\b/gi, (all, end = '') => (/^al/i.test(end) ? 'referral' : end ? 'referred' : 'refer'));
 // Heard less clearly ("HP", "edge b", "एच वी"): Hb only when a believable Hb number comes straight after it.
 const UNCLEAR_HB = /\b(?:hp|hpv|hba|hbe|h (?:bee?|p|v)|(?:hechch|echch|h?e+t?ch|h?ai?t?ch|ich) ?a?(?:be|bhi|bi|b|pi|pee|p|vi|v)|(?:each|edge|age|ej) ?(?:b|be|bi|bee))(?= (?:(?:is|was|level|leval|count|hai|ka|now) ){0,2}(\d+(?:\.\d+)?)(?!\S| (?:by|over|months?|days?|weeks?|years?|doses?|kg|kilo|ml)\b))/g;
@@ -258,7 +259,7 @@ export function normalise(raw, lang = 'hi') {
     .replace(/[’‘]/g, "'")
     .replace(/\bcan't\b/g, 'can not').replace(/n't\b/g, ' not')
     .replace(/\b(do|did|does|is|was|are|were|has|have|had|could|would|should)nt\b/g, '$1 not').replace(/\bcant\b/g, 'can not').replace(/\bwont\b/g, 'will not')
-    .replace(/\bb\.?\s?p\b\.?/g, 'bp')
+    .replace(/\bb\.?\s?p\b\.?|\bbb\b/g, 'bp') // Chrome also writes "BB"
     .replace(/\bh\.?\s?b\b\.?/g, 'hb')
     .replace(/(\d)\s*\/\s*(\d)/g, '$1 by $2')
     .replace(/(\d)([a-z])/g, '$1 $2')

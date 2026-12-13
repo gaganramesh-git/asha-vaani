@@ -1,5 +1,5 @@
 // Rule-based field extraction from a normalised sentence. A value that was not said stays null.
-import { findSymptoms } from './symptoms.js';
+import { findSymptoms, namesNoSymptom } from './symptoms.js';
 
 const NUM = '(\\d+(?:\\.\\d+)?)';
 // Up to four filler words between a label and its number, never jumping over another label.
@@ -228,6 +228,7 @@ export function extract(sentence, today) {
   const { found, denied } = findSymptoms(s);
   if (found.length) f.symptoms = found;
   if (denied.length) f.noSymptoms = denied;
+  if (!found.length && !denied.length && namesNoSymptom(s) && !questionType(s)) f.askSymptoms = true;
   // "Pooja's baby is moving less" is still about the pregnancy.
   if (found.includes('moves_less') && f.visit_type === 'newborn') delete f.visit_type;
 
@@ -250,11 +251,11 @@ export const isNo = s => /\b(nahi|nahin|nai|no|not|galat|wrong|incorrect)\b/.tes
 
 // Only a plain yes confirms: every word must be part of saying yes.
 const YES_WORDS = new Set('haan han haa ha sahi theek thik ok okay yes yeah yep yup correct right sure fine good absolutely confirm confirmed save bilkul ji'.split(' '));
-const YES_FILLERS = new Set('hai he h hain save karo kar ekdam that it s its thats please sir ma am madam mam thank you thanks all'.split(' '));
+const YES_FILLERS = new Set('hai he h hain save karo kar ekdam that it s its thats please sir ma am madam mam thank you thanks all these those they are numbers number sab sabhi sare saare ye yeh hi ivu ella ellavu ive ide'.split(' '));
 export const isYes = s => {
   const words = s.split(' ');
   // "is that right" is a question; "that is right" and "yes it is correct" are answers.
-  if (words[0] === 'is') return false;
+  if (words[0] === 'is' || words[0] === 'are') return false;
   return words.some(w => YES_WORDS.has(w)) && words.every(w => YES_WORDS.has(w) || YES_FILLERS.has(w) || w === 'is');
 };
 

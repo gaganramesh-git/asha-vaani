@@ -50,6 +50,8 @@ summary { cursor: pointer; min-height: 48px; padding: 11px 0; font-weight: 800; 
 /* Printed-form digit boxes: one digit to a box. */
 .focus { display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); padding: 12px 0 14px; }
 #focus-label { font-weight: 800; font-size: 1.25rem; line-height: 1; padding-bottom: 16px; min-width: 3.2em; }
+#focus-label:empty { display: none; } .several #focus-value { flex-direction: column; align-items: flex-start; }
+.one { display: flex; align-items: flex-end; gap: 10px; } .one small { min-width: 5.8em; font-size: 1.15rem; padding-bottom: 8px; color: var(--ink); }
 #focus-value { display: flex; align-items: flex-end; gap: 10px; font: 800 2.9rem/1 var(--print); font-variant-numeric: tabular-nums lining-nums; color: var(--pen); }
 .boxes { display: inline-flex; gap: 4px; }
 .cell { display: grid; place-items: center; width: 1.12em; height: 1.4em; border: 2px solid var(--ink); background: #fff; }
@@ -70,6 +72,7 @@ summary { cursor: pointer; min-height: 48px; padding: 11px 0; font-weight: 800; 
 #mic:hover:not(:disabled) { background: #ffb91f; }
 #mic svg { width: 44px; height: 44px; fill: currentColor; }
 #mic.on { background: var(--ink); color: var(--marigold); font-size: 1.3rem; }
+#mic.waiting { font-size: 1.3rem; }
 #mic.on svg { animation: hear 1s ease-in-out infinite; } @keyframes hear { 50% { transform: scale(1.18); } }
 .visit-open #mic { min-height: 72px; font-size: 1.45rem; }
 .partial { font: 400 1.1rem/1.4 var(--print); color: var(--pencil); } .partial:empty { display: none; }
@@ -99,7 +102,9 @@ dl { margin: 0; }
 .state { font: 600 .82rem/1.3 var(--print); border: 1px solid currentColor; padding: 0 7px; }
 .key { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 10px; font-size: .95rem; } .key .pencil { color: var(--pencil); } .key .ink { color: var(--pen); font-weight: 700; }
 .ledger { list-style: none; margin: 0; padding: 0; }
-.ledger li { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 7px 0 3px; border-bottom: 1px solid var(--rule); } .ledger li > span:first-child { font: 700 1.15rem/1.4 var(--head); color: var(--pen); } .ledger .danger > span:last-child { color: var(--danger); font-weight: 800; }
+.ledger li { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 7px 0 3px; border-bottom: 1px solid var(--rule); } .ledger li > span:first-child { font: 700 1.15rem/1.4 var(--head); color: var(--pen); } .ledger .danger .readings { color: var(--danger); }
+.ledger li > span:empty { display: none; } .ledger .readings { font-weight: 800; } .ledger .rest { flex-basis: 100%; color: var(--soft); font-size: .95rem; }
+.ledger .day { margin-top: 12px; font-weight: 800; border-bottom: 2px solid var(--ink); } #done { scroll-margin-top: 12px; } #done:focus { outline: 0; }
 .talklog { margin-top: 10px; }
 #log { list-style: none; padding: 4px; margin: 0; max-height: 240px; overflow-y: auto; font-size: .98rem; }
 #log:empty::before { content: 'अभी कोई बात नहीं हुई।'; color: var(--soft); }
@@ -226,3 +231,6 @@ body.printing-claim #claim .export { display: none; }
 #shortcuts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 #shortcuts button { min-height: 52px; font: 700 1rem/1.3 var(--print); padding: 6px 10px; }
 .visit-open #shortcuts { display: none; }
+#show-done { grid-column: 1 / -1; }
+/* Three readings checked together: one per line, label beside it, small enough for a 360 px phone. */
+#focus.several #focus-value { font-size: min(1.9rem, 6.6vw); }
