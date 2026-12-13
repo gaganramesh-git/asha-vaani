@@ -15,11 +15,13 @@ const app = createApp({
   sarvamKey: KEY,
   sarvamUrl: process.env.SARVAM_URL || undefined, // only for testing against a stand-in
   sarvamModel: process.env.SARVAM_MODEL?.trim() || '',
+  sarvamTtsUrl: process.env.SARVAM_TTS_URL || undefined, // only for testing against a stand-in
+  sarvamSpeaker: process.env.SARVAM_SPEAKER?.trim() || '', // optional Sarvam voice name; empty uses Sarvam's default
   secureCookies: process.env.COOKIE_SECURE === '1',
 });
 app.server.listen(PORT, '0.0.0.0', () => {
   console.log(`ASHA Vaani running at http://localhost:${PORT}`);
-  console.log(KEY ? 'Speech: Sarvam (with the phone\'s own speech recognition as the fallback)' : 'Sarvam key not set: the phone\'s own speech recognition will be used');
+  console.log(KEY ? 'Speech: Sarvam (with the phone\'s own speech recognition as the fallback); replies use Sarvam\'s voice where the phone has none' : 'Sarvam key not set: the phone\'s own speech recognition will be used');
   console.log(`Accounts and sync: data in ${DATA_DIR}`);
 });
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => app.close().then(() => process.exit(0)));

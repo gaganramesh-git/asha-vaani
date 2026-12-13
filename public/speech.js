@@ -114,21 +114,67 @@ function sarvamListener(cb, lang) {
 // engine: 'sarvam' (through our server) or 'browser' (the phone's own recogniser), as stt.js chooses.
 export const listen = (cb, { engine = 'browser', lang = 'hi' } = {}) => (engine === 'sarvam' ? sarvamListener(cb, lang) : browserListener(cb, lang));
 
-// Calls done() once, when speaking finishes. The timer covers browsers that never fire onend.
-export function speak(text, done = () => {}, lang = 'hi') {
-  const synth = globalThis.speechSynthesis;
-  const voices = synth?.getVoices() ?? [];
-  const voice = voices.find(v => v.lang.toLowerCase().replace('_', '-') === `${lang}-in`) ?? voices.find(v => v.lang.toLowerCase().startsWith(lang));
-  if (!voice) return done(); // no voice for this language on the device: the reply stays on screen
-  synth.cancel();
-  const utterance = new SpeechSynthesisUtterance(lang === 'hi' ? toSpeech(text) : text);
-  Object.assign(utterance, { voice, lang: voice.lang, rate: 1 });
-  let finished = false;
-  const finish = () => { if (!finished) { finished = true; clearTimeout(timer); done(); } };
-  const timer = setTimeout(finish, 3000 + text.length * 110);
-  utterance.onend = finish;
-  utterance.onerror = finish;
-  synth.speak(utterance);
+// Replies are read aloud by the phone's own voice for that language when it has one.
+// Most laptops and many phones have no Kannada voice, so then Sarvam's voice reads it (when the server has a key).
+let cloudVoice = false;
+export const setCloudVoice = on => { cloudVoice = Boolean(on); };
+let playing = null; // the Sarvam reply now playing or being fetched: { stop() }
+
+export function deviceVoice(lang, voices = globalThis.speechSynthesis?.getVoices() ?? []) {
+  const code = v => v.lang.toLowerCase().replace('_', '-');
+  return voices.find(v => code(v) === `${lang}-in`) ?? voices.find(v => code(v).split('-')[0] === lang) ?? null;
 }
 
-export const stopSpeaking = () => globalThis.speechSynthesis?.cancel();
+// Which voice will read a reply: 'device', 'sarvam' or 'none' (the reply then stays on screen only).
+export const voiceFor = (lang, { voices, online = navigator.onLine } = {}) =>
+  (deviceVoice(lang, voices) ? 'device' : cloudVoice && online ? 'sarvam' : 'none');
+
+// Calls done() once, when speaking finishes or fails. Returns the voice used. Timers cover players that never report the end.
+export function speak(text, done = () => {}, lang = 'hi') {
+  stopSpeaking();
+  const words = lang === 'hi' ? toSpeech(text) : text;
+  let finished = false;
+  let timer;
+  const finish = () => { if (!finished) { finished = true; clearTimeout(timer); done(); } };
+  const how = voiceFor(lang);
+  if (how === 'device') {
+    const voice = deviceVoice(lang);
+    const utterance = new SpeechSynthesisUtterance(words);
+    Object.assign(utterance, { voice, lang: voice.lang, rate: 1 });
+    timer = setTimeout(finish, 3000 + text.length * 110);
+    utterance.onend = finish;
+    utterance.onerror = finish;
+    globalThis.speechSynthesis.speak(utterance);
+  } else if (how === 'sarvam') {
+    sarvamSpeak(words, lang, finish);
+  } else {
+    finish();
+  }
+  return how;
+}
+
+function sarvamSpeak(text, lang, finish) {
+  const controller = new AbortController();
+  let audio = null;
+  const done = () => { clearTimeout(safety); if (playing === me) playing = null; finish(); };
+  const me = { stop() { controller.abort(); audio?.pause(); done(); } };
+  playing = me;
+  const safety = setTimeout(done, 20000 + text.length * 150); // slow network or a player that never ends
+  fetch('/api/speak', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, lang }), signal: controller.signal })
+    .then(r => (r.ok ? r.json() : null))
+    .then(reply => {
+      if (!reply?.audio || playing !== me) return done(); // Sarvam failed or she moved on: the reply stays on screen
+      audio = new Audio(`data:${reply.type || 'audio/mpeg'};base64,${reply.audio}`);
+      audio.onended = done;
+      audio.onerror = done;
+      return audio.play().catch(done);
+    })
+    .catch(done);
+}
+
+export function stopSpeaking() {
+  globalThis.speechSynthesis?.cancel();
+  const current = playing;
+  playing = null;
+  current?.stop();
+}

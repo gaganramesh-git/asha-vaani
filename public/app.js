@@ -2,7 +2,7 @@
 import { handle, initialState, restore, dueVisits, sampleVisits, syncFromOtherTab, claimSummary, highRisk } from './core.js';
 import { toFhir } from './fhir.js';
 import { SYMPTOMS, symptomWords, isUrgent } from './symptoms.js';
-import { support, listen, speak, stopSpeaking } from './speech.js';
+import { support, listen, speak as speakAloud, stopSpeaking, setCloudVoice } from './speech.js';
 import { toSpeech as hi } from './devanagari.js';
 import { screenText, spokenEnglish, spokenKannada, referralMessage, mustHaveFullBp, EN, KN } from './messages.js';
 import { createAccount, cachedUser, registerKey } from './account.js';
@@ -450,6 +450,23 @@ function process(text, { confidence, typed = false, spoken = false } = {}) {
   speak(spokenText, () => { if (keepListening) startListening(); }, lang);
 }
 
+// Every reply is spoken through here. When neither the phone nor Sarvam can speak this language, say so on screen
+// instead of going quiet: the reply is still written above.
+function speak(text, done, language = lang) {
+  const how = speakAloud(text, done, language);
+  const note = $('voice-note');
+  note.hidden = how !== 'none';
+  if (how === 'none') {
+    note.textContent = {
+      hi: 'इस फ़ोन पर हिंदी आवाज़ नहीं है, इसलिए जवाब सिर्फ़ स्क्रीन पर लिखा है।',
+      en: 'This phone has no English voice, so replies are only written on screen.',
+      kn: 'ಈ ಫೋನ್‌ನಲ್ಲಿ ಕನ್ನಡ ಧ್ವನಿ ಇಲ್ಲ, ಆದ್ದರಿಂದ ಉತ್ತರ ಪರದೆಯ ಮೇಲೆ ಮಾತ್ರ ಇದೆ.',
+    }[language];
+    note.lang = language;
+  }
+  return how;
+}
+
 // The browser refused to store (private mode, full or blocked storage): never let "Saved" stand unchallenged.
 function showSaveWarning(justSaved = false) {
   $('save-warning').hidden = false;
@@ -657,6 +674,7 @@ showTab(seen || state.mode !== 'idle' ? 'register' : 'howto');
 
 fetch('/api/config').then(r => (r.ok ? r.json() : null)).catch(() => null).then(config => {
   account.start(config ?? {}); // no server (the static demo) or no accounts: stays local-only
+  setCloudVoice(config?.sarvam); // Sarvam's voice reads replies in languages the phone cannot speak
   sttReady = sarvamReady({ config, secure: globalThis.isSecureContext,
     mic: Boolean(navigator.mediaDevices?.getUserMedia) && typeof MediaRecorder === 'function' });
   let stored = null;

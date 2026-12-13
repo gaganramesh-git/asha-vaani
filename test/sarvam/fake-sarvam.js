@@ -18,8 +18,10 @@ export async function fakeSarvam() {
     const raw = Buffer.concat(chunks).toString('latin1');
     // One multipart field's text value, e.g. field('language_code') -> 'hi-IN'.
     const field = name => raw.match(new RegExp(`name="${name}"\\r\\n\\r\\n([^\\r]*)\\r\\n`))?.[1];
+    let json = null; // text-to-speech requests are JSON
+    if ((req.headers['content-type'] ?? '').startsWith('application/json')) try { json = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { /* bad JSON */ }
     calls.push({ method: req.method, url: req.url, key: req.headers['api-subscription-key'], type: req.headers['content-type'] ?? '',
-      hasFile: /name="file"; filename="[^"]+"/.test(raw), wav: raw.includes('RIFF') && raw.includes('WAVE'), language: field('language_code'), model: field('model') });
+      hasFile: /name="file"; filename="[^"]+"/.test(raw), wav: raw.includes('RIFF') && raw.includes('WAVE'), language: field('language_code'), model: field('model'), json });
     const reply = next;
     if (reply.hang) return; // never answers: the relay must time out
     if (reply.destroy) return req.socket.destroy();
@@ -29,26 +31,31 @@ export async function fakeSarvam() {
   });
   await new Promise(r => server.listen(0, '127.0.0.1', r));
   const url = `http://127.0.0.1:${server.address().port}/speech-to-text`;
+  const ttsUrl = `http://127.0.0.1:${server.address().port}/text-to-speech`;
   return {
-    url, calls,
+    url, ttsUrl, calls,
     reply(r) { next = r; },
     close: () => new Promise(r => { server.close(() => r()); server.closeAllConnections?.(); }),
   };
 }
 
 // Our server wired to the fake, with its log lines captured.
-export async function relay({ key = KEY, sarvam, timeoutMs = 400, model = '', now } = {}) {
+export async function relay({ key = KEY, sarvam, timeoutMs = 400, model = '', speaker = '', now } = {}) {
   const dir = tempDir();
   const logs = [];
-  const app = createApp({ dbPath: join(dir, 'a.db'), sarvamKey: key, sarvamUrl: sarvam?.url, sarvamModel: model, sttTimeoutMs: timeoutMs, now, log: (...a) => logs.push(a.join(' ')) });
+  const app = createApp({ dbPath: join(dir, 'a.db'), sarvamKey: key, sarvamUrl: sarvam?.url, sarvamTtsUrl: sarvam?.ttsUrl, sarvamModel: model,
+    sarvamSpeaker: speaker, sttTimeoutMs: timeoutMs, now, log: (...a) => logs.push(a.join(' ')) });
   await new Promise(r => app.server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${app.server.address().port}`;
-  const post = (body, headers = {}) => fetch(`${base}/api/transcribe`, {
+  const to = path => (body, headers = {}) => fetch(`${base}${path}`, {
     method: 'POST', headers: { 'Content-Type': 'application/json', Origin: base, ...headers },
     body: typeof body === 'string' ? body : JSON.stringify(body),
   }).then(async res => ({ status: res.status, text: await res.text() })).then(r => ({ ...r, json: (() => { try { return JSON.parse(r.text); } catch { return null; } })() }));
-  return { base, post, logs, close: async () => { await app.close(); cleanup(dir); } };
+  return { base, post: to('/api/transcribe'), speak: to('/api/speak'), logs, close: async () => { await app.close(); cleanup(dir); } };
 }
+
+// What Sarvam's text-to-speech answers: {request_id, audios: [base64 audio]}.
+export const VOICE_REPLY = { status: 200, body: { request_id: 't1', audios: [Buffer.from('ID3 fake mp3 bytes').toString('base64')] } };
 
 // A tiny valid 16 kHz mono WAV (a short silence), base64, as the page sends it.
 export function wavBase64(samples = 1600) {

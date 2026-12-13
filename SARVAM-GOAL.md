@@ -45,3 +45,6 @@ stops when everything passes).
 | S10 | Sarvam's native-script transcripts (Devanagari, Kannada) give the same visit as Roman text |
 | S11 | In headless Chrome with a fake Sarvam: a spoken visit comes back through Sarvam; out of credit, the page falls back with the visit intact; no page errors |
 | S12 | The team's finale goal (7 gates) and the accounts goal (17 evals) both still pass |
+| S13 | `/api/speak` sends Sarvam's text-to-speech the reply with the key header and the right language, returns the audio, refuses bad requests, maps failures to reasons and never shows the key |
+| S14 | A reply is read by the phone's own voice for that language when it has one, otherwise by Sarvam's voice, otherwise it stays on screen with a note; stopping cancels it and the next step runs once |
+| S15 | Every kind of reply is spoken in the page's language: Kannada replies in Kannada script and English replies in English, with no Hindi words left in |
