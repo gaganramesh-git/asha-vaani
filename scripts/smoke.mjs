@@ -195,11 +195,15 @@ try {
   check('G4 a visit saved in another tab appears here', synced.count === String(Number(bothKept) - 1) && synced.open, JSON.stringify(synced));
   check('G4 neither tab loses a visit', Number(bothKept) >= 2, bothKept);
 
-  // How to use page still opens first for a new visitor, in all three languages.
-  const howto = await a.evaluate(`${HELPERS} localStorage.removeItem('asha-vaani-howto-seen'); location.reload(); return true;`).catch(() => true);
+  // A visit left half done is what she sees after a reload; otherwise How to use opens first, every time.
+  await a.evaluate(`${HELPERS} await reset(); await say('Pooja BP 120 by 80'); location.reload(); return true;`).catch(() => true);
+  await wait(1200);
+  const half = await a.evaluate(`${HELPERS} return { howto: !$('howto').hidden, open: document.body.classList.contains('visit-open'), who: $('who').innerText };`);
+  check('G7 a visit left half done opens the register after a reload', !half.howto && half.open && half.who, JSON.stringify(half));
+  const howto = await a.evaluate(`${HELPERS} await reset(); location.reload(); return true;`).catch(() => true);
   await wait(1200);
   const first = await a.evaluate(`${HELPERS} const r = []; for (const l of ['hi', 'en', 'kn']) { if (document.querySelector('[data-lang="' + l + '"]')) { await lang(l); r.push(!$('howto').hidden && !overflow()); } } return r;`);
-  check('G7 How to use opens first and fits in every language', howto && first.length === 3 && first.every(Boolean), JSON.stringify(first));
+  check('G7 How to use opens first, also for someone who has used the register, and fits in every language', howto && first.length === 3 && first.every(Boolean), JSON.stringify(first));
 
   // Every page label has a Kannada line, and How to use points at the finale features in every language.
   const copy = await a.evaluate(`${HELPERS} const missing = [...document.querySelectorAll('[data-en]')].filter(n => !n.dataset.kn).map(n => n.dataset.en);

@@ -678,12 +678,10 @@ function applyLanguage() {
   setListening(false);
 }
 
-// Two tabs. A first-time visitor starts on "How to use"; after that the register opens straight away.
-const SEEN_STORE = 'asha-vaani-howto-seen';
+// Two tabs. The page opens on "How to use"; only a visit left half done opens the register straight away.
 function showTab(name) {
   const howto = name === 'howto';
   if (howto) { micOff(); stopSpeaking(); }
-  else { try { localStorage.setItem(SEEN_STORE, '1'); } catch { /* shown again next time */ } }
   $('howto').hidden = !howto;
   document.querySelector('.book').hidden = $('demo').hidden = howto;
   document.querySelectorAll('[data-tab]').forEach(b => (b.dataset.tab === name ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
@@ -718,9 +716,7 @@ document.querySelectorAll('[data-lang]').forEach(button => button.addEventListen
 
 $('example').hidden = state.mode !== 'idle';
 redraw();
-let seen = false;
-try { seen = Boolean(localStorage.getItem(SEEN_STORE)); } catch { /* show it */ }
-showTab(seen || state.mode !== 'idle' ? 'register' : 'howto');
+showTab(state.mode === 'idle' ? 'howto' : 'register');
 
 fetch('/api/config').then(r => (r.ok ? r.json() : { wispr: false })).catch(() => ({ wispr: false })).then(config => {
   wispr = Boolean(config.wispr) && Boolean(navigator.mediaDevices?.getUserMedia) && globalThis.isSecureContext;
