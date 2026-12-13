@@ -716,6 +716,8 @@ document.querySelectorAll('[data-lang]').forEach(button => button.addEventListen
 
 $('example').hidden = state.mode !== 'idle';
 redraw();
+// Inside the Android app (it adds native.js) there is nothing to download.
+if (document.querySelector('script[src="native.js"]')) $('get-app').remove();
 showTab(state.mode === 'idle' ? 'howto' : 'register');
 
 fetch('/api/config').then(r => (r.ok ? r.json() : { wispr: false })).catch(() => ({ wispr: false })).then(config => {
