@@ -15,12 +15,22 @@ export function support() {
 }
 
 const SILENCE_MS = 3000;    // a turn ends after this long without new words
+const ANSWER_MS = 1000;    // a plain "yes" to a yes or no question needs no long wait
 const HANG_MS = 6000;       // a browser that has not ended by then will not
+const WAIT_WORD_MS = 50000; // one turn of waiting for "start"; the app then begins another
 const FIRST_WORD_MS = 10000; // how long to wait for her to begin
 
 // Chrome ends a turn at any short pause, so we keep it listening and decide the end ourselves:
 // a longer silence, or a tap on the mic. Whatever was heard is delivered exactly once, after listening has ended.
-function browserListener(cb, lang) {
+// Chrome on Android can send the same words twice, or a growing copy of them, as separate results: keep the last copy.
+// Numbers alone are kept ("5" "5" may be 5.5), so the app asks instead of guessing.
+const withoutRepeats = parts => parts.filter((p, i) => !(parts[i + 1] && /[^\d\s.]/.test(p) && `${parts[i + 1]} `.toLowerCase().startsWith(`${p} `.toLowerCase())));
+
+// "Start", "शुरू करो", "ಶುರು ಮಾಡಿ": returns what was said after it ('' when nothing), or null when the phrase does not begin with it.
+const START = /^(?:(?:ok|okay|hey|please|asha|vaani|vani|mic|ओके|माइक|आशा|वाणी|ಓಕೆ|ಮೈಕ್|ಆಶಾ|ವಾಣಿ)[\s,]+)*(?:start|begin|shuru|स्टार्ट|शुरू|शुरु|चालू|ಸ್ಟಾರ್ಟ್|ಶುರು|ಪ್ರಾರಂಭ|ಪ್ರಾರಂಭಿಸಿ|ಆರಂಭ|ಆರಂಭಿಸಿ)(?=[\s,.!।]|$)(?:[\s,.!।]+(?:start|now|please|karo|kar|do|करो|करिए|करें|कीजिए|कर|दो|ಮಾಡಿ|ಮಾಡು)(?=[\s,.!।]|$))*[\s,.!।]*/i;
+export const startPhrase = text => (START.test(text.trim()) ? text.trim().replace(START, '') : null);
+
+function browserListener(cb, lang, isAnswer, startOnly) {
   const rec = new Recognition();
   let timer, text = '', confidence, aborted = false, ended = false, error = null;
   // If the browser never says it has stopped, end the turn anyway, or the mic would look on but hear nothing.
@@ -32,10 +42,16 @@ function browserListener(cb, lang) {
   rec.maxAlternatives = 3;
   rec.onresult = e => {
     const results = [...e.results];
-    const heard = results.map(r => r[0].transcript.trim()).filter(Boolean).join(' ');
+    let parts = withoutRepeats(results.map(r => r[0].transcript.trim()).filter(Boolean));
+    if (startOnly) { // other people's talk is dropped here: not shown, not kept
+      const at = parts.findLastIndex(p => startPhrase(p) !== null);
+      if (at < 0) return;
+      parts = ['start', startPhrase(parts[at]), ...parts.slice(at + 1)].filter(Boolean);
+    }
+    const heard = parts.join(' ');
     const scores = results.filter(r => r.isFinal && r[0].confidence > 0).map(r => r[0].confidence);
     confidence = scores.length ? Math.min(...scores) : undefined;
-    if (heard !== text) stopAfter(SILENCE_MS);
+    if (heard !== text) stopAfter(isAnswer(heard) ? ANSWER_MS : SILENCE_MS);
     text = heard;
     cb.onPartial(text);
   };
@@ -50,7 +66,7 @@ function browserListener(cb, lang) {
     else cb.onError(error ?? 'no-speech');
   };
   rec.start();
-  stopAfter(FIRST_WORD_MS);
+  stopAfter(startOnly ? WAIT_WORD_MS : FIRST_WORD_MS);
   return { stop, abort: () => { aborted = true; rec.abort(); } };
 }
 
@@ -113,7 +129,7 @@ function wisprListener(cb, names) {
   return { stop, abort: () => { aborted = true; stop(); } };
 }
 
-export const listen = (cb, { wispr = false, names = [], lang = 'hi' } = {}) => (wispr ? wisprListener(cb, names) : browserListener(cb, lang));
+export const listen = (cb, { wispr = false, names = [], lang = 'hi', isAnswer = () => false, startOnly = false } = {}) => (wispr ? wisprListener(cb, names) : browserListener(cb, lang, isAnswer, startOnly));
 
 // Calls done() once, when speaking finishes. The timer covers browsers that never fire onend.
 export function speak(text, done = () => {}, lang = 'hi') {

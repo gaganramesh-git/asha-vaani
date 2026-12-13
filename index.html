@@ -42,7 +42,7 @@
     <h2 data-en="Speak the visit. The app writes it down." data-kn="ಭೇಟಿಯನ್ನು ಹೇಳಿ. ಆ್ಯಪ್ ಬರೆಯುತ್ತದೆ.">विज़िट बोलिए। ऐप खुद लिखेगा।</h2>
     <ol class="steps">
       <li><b data-en="Press the mic and speak" data-kn="ಮೈಕ್ ಒತ್ತಿ ಮಾತನಾಡಿ">माइक दबाकर बोलिए</b>
-        <span data-en="Say the name and what you did. The mic stays on after each answer. To turn it off, press it without speaking." data-kn="ಹೆಸರು ಮತ್ತು ಏನು ಮಾಡಿದಿರಿ ಎಂದು ಹೇಳಿ. ಪ್ರತಿ ಉತ್ತರದ ನಂತರವೂ ಮೈಕ್ ಆನ್ ಇರುತ್ತದೆ. ನಿಲ್ಲಿಸಲು ಮಾತನಾಡದೆ ಮೈಕ್ ಒತ್ತಿ.">नाम और काम बोलिए। हर जवाब के बाद माइक चालू रहता है। बंद करने के लिए बिना बोले माइक दबाइए।</span>
+        <span data-en="Say the name and what you did. The mic stays on until that visit is finished. Then press it, or say “start”, for the next one." data-kn="ಹೆಸರು ಮತ್ತು ಏನು ಮಾಡಿದಿರಿ ಎಂದು ಹೇಳಿ. ಆ ಭೇಟಿ ಮುಗಿಯುವವರೆಗೆ ಮೈಕ್ ಆನ್ ಇರುತ್ತದೆ. ಮುಂದಿನ ಭೇಟಿಗೆ ಮೈಕ್ ಒತ್ತಿ, ಅಥವಾ “ಶುರು” ಎನ್ನಿ.">नाम और काम बोलिए। वह विज़िट पूरी होने तक माइक चालू रहता है। अगली विज़िट के लिए माइक दबाइए, या “शुरू” बोलिए।</span>
         <q data-en="Pooja's BP was 150 by 95, gave iron, next check-up Tuesday" data-kn="ಪೂಜಾ ಬಿಪಿ 150 ಬೈ 95, ಐರನ್ ಕೊಟ್ಟೆ, ಮುಂದಿನ ತಪಾಸಣೆ ಮಂಗಳವಾರ">पूजा का बीपी 150 बाय 95 था, आयरन दिया, अगला चेकअप मंगलवार</q></li>
       <li><b data-en="Check the number" data-kn="ಸಂಖ್ಯೆ ಪರಿಶೀಲಿಸಿ">नंबर जाँचिए</b>
         <span data-en="The app reads each number back. If it is right, say “yes”." data-kn="ಆ್ಯಪ್ ಪ್ರತಿ ಸಂಖ್ಯೆಯನ್ನು ಮತ್ತೆ ಓದುತ್ತದೆ. ಸರಿ ಇದ್ದರೆ “ಹೌದು” ಎನ್ನಿ.">ऐप हर नंबर दोबारा पढ़ेगा। सही हो तो “हाँ” बोलिए।</span></li>
@@ -113,6 +113,7 @@
 
       <!-- The main features, one tap each. They ask the same question she could say aloud. -->
       <nav id="shortcuts" aria-label="मुख्य सूचियाँ" data-en-label="Main lists" data-kn-label="ಮುಖ್ಯ ಪಟ್ಟಿಗಳು">
+        <button id="show-done" type="button"><span data-en="Visits done" data-kn="ಮುಗಿದ ಭೇಟಿಗಳು">हो चुकी विज़िट</span> (<b id="done-count">0</b>)</button>
         <button type="button" data-say="aaj kiske paas jaana hai" data-say-en="who do I visit today" data-say-kn="ಇಂದು ಯಾರ ಮನೆಗೆ ಹೋಗಬೇಕು" data-en="Today's homes" data-kn="ಇಂದಿನ ಮನೆಗಳು">आज के घर</button>
         <button type="button" data-say="khatra kisko hai" data-say-en="who is high risk" data-say-kn="ಯಾರಿಗೆ ಅಪಾಯ ಇದೆ" data-en="High risk" data-kn="ಹೆಚ್ಚು ಅಪಾಯ">ज़्यादा खतरा</button>
         <button type="button" data-say="kiska referral baaki hai" data-say-en="which referrals are pending" data-say-kn="ಯಾರಿಗೆ ರೆಫರಲ್ ಬಾಕಿ ಇದೆ" data-en="Referrals" data-kn="ರೆಫರಲ್">रेफ़रल</button>
@@ -141,7 +142,7 @@
       <p id="card-empty" class="muted" data-en="What you say is written here." data-kn="ನೀವು ಹೇಳಿದ್ದು ಇಲ್ಲಿ ಬರೆಯಲಾಗುತ್ತದೆ.">आप जो बोलेंगी, यहाँ लिखा जाएगा।</p>
       <div id="card"></div>
       <p class="key"><span class="pencil" data-en="Pencil: not yet confirmed" data-kn="ಪೆನ್ಸಿಲ್: ಇನ್ನೂ ದೃಢೀಕರಿಸಿಲ್ಲ">पेंसिल: जाँच बाकी</span> <span class="ink" data-en="Ink: confirmed" data-kn="ಶಾಯಿ: ದೃಢೀಕರಿಸಲಾಗಿದೆ">स्याही: पक्का</span></p>
-      <h2 data-en="Past visits" data-kn="ಹಿಂದಿನ ಭೇಟಿಗಳು">पिछली विज़िट</h2>
+      <h2 id="done" tabindex="-1" data-en="Visits done" data-kn="ಮುಗಿದ ಭೇಟಿಗಳು">हो चुकी विज़िट</h2>
       <ol id="ledger" class="ledger"></ol>
       <p id="breakdown" class="muted"></p>
       <details class="talklog">

@@ -4,7 +4,7 @@ import { plausible } from './rules.js';
 import { WARNINGS, WARNINGS_EN, WARNINGS_KN, SYMPTOMS, dangerFlags, symptomWords } from './symptoms.js';
 
 const FIELD = { bp: 'बीपी', bp_systolic: 'बीपी', bp_diastolic: 'बीपी', hb: 'एच बी', weight_kg: 'वज़न', months_pregnant: 'महीना' };
-const READBACK = { bp: 'बीपी सही है?', hb: 'एच बी सही है?', weight_kg: 'वज़न सही है?' };
+const READBACK = { bp: 'बीपी सही है?', hb: 'एच बी सही है?', weight_kg: 'वज़न सही है?', all: 'क्या ये नंबर सही हैं?' };
 
 // "22" heard for a newborn's 2.2 kg (matches NEWBORN_MAX_KG in core.js).
 const babyTooHeavy = (state, patient) => state.pending === 'weight_kg' && state.draft?.weight_kg > 8 &&
@@ -47,6 +47,9 @@ const FIXED = [
   [/^Agla visit .* ko likh diya/, 'अगली विज़िट की तारीख लिख दी।'],
   [/date nahi rakhi/, 'ठीक है, तारीख नहीं लिखी।'],
   [/khatra nahi dikha/, 'किसी मरीज़ में खतरे का लक्षण नहीं मिला।'],
+  [/^Kya lakshan ya bimari/, 'क्या लक्षण या बीमारी है? जैसे बुखार, चक्कर, कमज़ोरी, फीकी त्वचा।'],
+  [/^Theek hai, refer nahi likha/, 'ठीक है, रेफ़रल नहीं लिखा।'],
+  [/Neeche se ANM ko message/, 'रेफ़रल लिख दिया। नीचे व्हाट्सऐप से एएनएम को भेजिए।'],
   [/^Visit mein kya kiya/, 'विज़िट में क्या किया? बोलिए।'],
   [/BP liya tha\?/, 'बीपी लिया था? नंबर बोलिए, या “नहीं लिया” बोलिए।'],
   [/vajan liya tha\?/, 'बच्चे का वज़न लिया था? किलो में बोलिए, या “नहीं लिया” बोलिए।'],
@@ -56,6 +59,7 @@ const FIXED = [
   [/^Visit ki jaankari nahi mili/, 'विज़िट की जानकारी नहीं मिली। मरीज़ का नाम और काम बोलिए।'],
   [/^Awaaz saaf nahi aayi/, 'आवाज़ साफ़ नहीं आई। पास से दोबारा बोलिए।'],
   [/visit hata di/, 'विज़िट रद्द हो गई।'],
+  [/kuch nahi badla/, 'कुछ नहीं बदला। पहले वाली एंट्री वैसी ही है।'],
   [/^Kya galat hai/, 'क्या गलत है? माइक दबाकर सिर्फ़ वही बोलिए।'],
   [/^Kaunsa number badalna/, 'कौन-सा नंबर बदलना है? जैसे “ऊपर वाला 150”'],
   [/^Kis patient ka visit tha\? Naam aur ward/, 'किसे रेफ़र किया? नाम और वार्ड बोलिए।'],
@@ -72,9 +76,15 @@ const FIXED = [
  * reply: the engine's spoken text. state: engine state after the sentence.
  * Anything not recognised is shown in full, so a message is never hidden.
  */
-export function screenText(reply, state, { patient = null, saved = false, monthCount = 0, lang = 'hi', show = {}, suggest = show.suggest } = {}) {
-  if (lang === 'en') return englishText(reply, state, { patient, saved, monthCount, suggest });
-  if (lang === 'kn') return kannadaText(reply, state, { patient, saved, monthCount, suggest });
+const REFER_ASK = { hi: 'एएनएम को रेफ़र करें?', en: 'Refer to the ANM?', kn: 'ಎಎನ್‌ಎಂಗೆ ರೆಫರ್ ಮಾಡಲೇ?' };
+export function screenText(reply, state, opts = {}) {
+  const line = screenLine(reply, state, opts);
+  return opts.saved && opts.show?.refer ? `${line}\n${REFER_ASK[opts.lang ?? 'hi']}` : line;
+}
+function screenLine(reply, state, { patient = null, saved = false, monthCount = 0, lang = 'hi', show = {}, suggest = show.suggest } = {}) {
+  if (lang === 'en') return englishText(reply, state, { patient, saved, monthCount, suggest, changed: show.changed });
+  if (lang === 'kn') return kannadaText(reply, state, { patient, saved, monthCount, suggest, changed: show.changed });
+  if (show.changed) return 'बदल दिया।';
   if (saved) return `सेव हो गया। इस महीने ${monthCount} विज़िट।${suggest ? `\nअगली विज़िट ${dayMonth(suggest, 'hi')} को रखें?` : ''}`;
   // The red banner already shows the danger warning.
   const text = Object.values(WARNINGS).reduce((t, warning) => t.replace(warning, ''), reply).trim() || reply;
@@ -139,7 +149,7 @@ export const DANGER_WORDS = {
   ...SYMPTOMS,
 };
 export function referralMessage(visit, patient, lang = 'en') {
-  if (!visit?.flags?.length || !patient) return null;
+  if (!(visit?.flags?.length || visit?.symptoms?.length) || !patient) return null;
   const word = (h, e, k) => ({ hi: h, en: e, kn: k }[lang]);
   const date = dayMonth(visit.date, lang);
   const readings = [
@@ -148,10 +158,12 @@ export function referralMessage(visit, patient, lang = 'en') {
     visit.weight_kg != null ? `${word('वज़न', 'Weight', 'ತೂಕ')} ${visit.weight_kg} ${word('किलो', 'kg', 'ಕೆಜಿ')}` : null,
   ].filter(Boolean).join(', ');
   const danger = visit.flags.map(f => DANGER_WORDS[f]?.[lang] ?? f).join(', ');
+  const others = symptomWords((visit.symptoms ?? []).filter(x => !visit.flags.includes(x)), lang);
+  const found = [danger && `${word('खतरा', 'Danger sign', 'ಅಪಾಯ')}: ${danger}`, others && `${word('लक्षण', 'Symptoms', 'ಲಕ್ಷಣಗಳು')}: ${others}`].filter(Boolean).join('. ');
   const baby = patient.kind === 'newborn';
-  if (lang === 'hi') return `आशा वाणी रेफ़रल: ${hi(patient.name)}${baby ? ' का बच्चा' : ''}, वार्ड ${patient.ward}. ${date}${readings ? `: ${readings}` : ''}. खतरा: ${danger}. कृपया आज ही देखें।`;
-  if (lang === 'kn') return `ಆಶಾ ವಾಣಿ ರೆಫರಲ್: ${kn(patient.name)}${baby ? ' ಅವರ ಮಗು' : ''}, ವಾರ್ಡ್ ${patient.ward}. ${date}${readings ? `: ${readings}` : ''}. ಅಪಾಯ: ${danger}. ದಯವಿಟ್ಟು ಇಂದೇ ನೋಡಿ.`;
-  return `ASHA Vaani referral: ${patient.name}${baby ? '\'s baby' : ''}, ward ${patient.ward}. ${date}${readings ? `: ${readings}` : ''}. Danger sign: ${danger}. Please see her today.`;
+  if (lang === 'hi') return `आशा वाणी रेफ़रल: ${hi(patient.name)}${baby ? ' का बच्चा' : ''}, वार्ड ${patient.ward}. ${date}${readings ? `: ${readings}` : ''}. ${found}. कृपया आज ही देखें।`;
+  if (lang === 'kn') return `ಆಶಾ ವಾಣಿ ರೆಫರಲ್: ${kn(patient.name)}${baby ? ' ಅವರ ಮಗು' : ''}, ವಾರ್ಡ್ ${patient.ward}. ${date}${readings ? `: ${readings}` : ''}. ${found}. ದಯವಿಟ್ಟು ಇಂದೇ ನೋಡಿ.`;
+  return `ASHA Vaani referral: ${patient.name}${baby ? '\'s baby' : ''}, ward ${patient.ward}. ${date}${readings ? `: ${readings}` : ''}. ${found}. Please see her today.`;
 }
 
 
@@ -173,7 +185,7 @@ function riskList(text, lang) {
   const items = text.replace('Zyada khatra: ', '').replace(/\.$/, '').split('; ').map(item => {
     const [name, ward, reading, step] = item.split(', ');
     const shown = shownName(name, lang);
-    return `${shown} (${{ hi: 'वार्ड', en: 'ward', kn: 'ವಾರ್ಡ್' }[lang]} ${ward.replace('ward ', '')}): ${Object.values(SYMPTOMS).reduce((r, x) => r.replace(x.roman, x[lang]), reading).replace('kilo', { hi: 'किलो', en: 'kg', kn: 'ಕೆಜಿ' }[lang]).replace('BP', { hi: 'बीपी', en: 'BP', kn: 'ಬಿಪಿ' }[lang])}, ${status[step][lang]}`;
+    return `${shown} (${{ hi: 'वार्ड', en: 'ward', kn: 'ವಾರ್ಡ್' }[lang]} ${ward.replace('ward ', '')}): ${reading.split(' + ').map(r => Object.values(SYMPTOMS).find(x => x.roman === r)?.[lang] ?? (lang === 'en' ? r : inScript(r.replace('kilo', 'kg'), lang))).join(' + ').replace('kilo', { hi: 'किलो', en: 'kg', kn: 'ಕೆಜಿ' }[lang]).replace('BP', { hi: 'बीपी', en: 'BP', kn: 'ಬಿಪಿ' }[lang])}, ${status[step][lang]}`;
   });
   return `${{ hi: 'ज़्यादा खतरा', en: 'High risk', kn: 'ಹೆಚ್ಚು ಅಪಾಯ' }[lang]}: ${items.join('; ')}`;
 }
@@ -210,6 +222,9 @@ const FIXED_EN = [
   [/^Agla visit .* ko likh diya/, 'The next visit date is set.'],
   [/date nahi rakhi/, 'Okay, no date set.'],
   [/khatra nahi dikha/, 'No danger signs recorded.'],
+  [/^Kya lakshan ya bimari/, 'What symptoms or disease? For example: fever, dizziness, weakness, pale skin.'],
+  [/^Theek hai, refer nahi likha/, 'Okay, no referral noted.'],
+  [/Neeche se ANM ko message/, 'Referral noted. Send it to the ANM on WhatsApp below.'],
   [/^Visit mein kya kiya/, 'What was done? Say it now.'],
   [/BP liya tha\?/, 'Was BP taken? Say the numbers, or say “not taken”.'],
   [/vajan liya tha\?/, 'Was the baby weighed? Say the weight in kilos, or say “not taken”.'],
@@ -219,6 +234,7 @@ const FIXED_EN = [
   [/^Visit ki jaankari nahi mili/, 'No visit details heard. Say the patient\'s name and what was done.'],
   [/^Awaaz saaf nahi aayi/, 'I could not hear that clearly. Please say it again, closer.'],
   [/visit hata di/, 'Visit cancelled.'],
+  [/kuch nahi badla/, 'Nothing changed. The saved visit stays as it was.'],
   [/^Kya galat hai/, 'What is wrong? Press the mic and say only that.'],
   [/^Kaunsa number badalna/, 'Which number should change? For example, “upper 150”.'],
   [/^Kis patient ka visit tha\? Naam aur ward/, 'Who was referred? Say the name and ward.'],
@@ -247,7 +263,8 @@ function englishFix(state, patient) {
   return `The ${name} number was not clear. Say only the number.`;
 }
 
-function englishText(reply, state, { patient, saved, monthCount, suggest }) {
+function englishText(reply, state, { patient, saved, monthCount, suggest, changed }) {
+  if (changed) return 'Changed.';
   if (saved) return `Saved. ${monthCount} ${monthCount === 1 ? 'visit' : 'visits'} this month.${suggest ? `\nSuggested next visit: ${dayMonth(suggest, 'en')}. Set it?` : ''}`;
   const text = Object.values(WARNINGS).reduce((t, warning) => t.replace(warning, ''), reply).trim() || reply;
   const known = FIXED_EN.find(([pattern]) => pattern.test(text));
@@ -267,7 +284,7 @@ function englishText(reply, state, { patient, saved, monthCount, suggest }) {
   if (state.mode === 'fix') return englishFix(state, patient);
   if (state.mode === 'readback') {
     if (text.startsWith('Haan ya nahi')) return 'Please say yes or no.';
-    if (text.endsWith('Sahi hai?')) return state.pending ? `Is the ${{ bp: 'BP', hb: 'Hb', weight_kg: 'weight' }[state.pending]} correct?` : 'Is this correct?';
+    if (text.endsWith('Sahi hai?')) return state.pending === 'all' ? 'Are these numbers correct?' : state.pending ? `Is the ${{ bp: 'BP', hb: 'Hb', weight_kg: 'weight' }[state.pending]} correct?` : 'Is this correct?';
   }
   if (state.mode === 'pick') return `Which ${state.candidates[0].name.split(' ')[0]}?`;
   if (state.mode === 'confirm_name') return `Did you say ${state.candidates[0].name}?`;
@@ -284,7 +301,8 @@ export function spokenEnglish(reply, state, { patient = null, saved = false, mon
   const parts = Object.entries(WARNINGS).filter(([, warning]) => reply.includes(warning)).map(([flag]) => EN.warnings[flag]);
   const d = state.draft;
   const readback = state.mode === 'readback' && reply.endsWith('Sahi hai?');
-  if (readback && d) {
+  const asked = state.pending === 'all' ? state.group : [state.pending];
+  if (d && (readback || (state.mode === 'ask_missing' && /liya tha\?/.test(reply)))) {
     if (patient && reply.includes(`${patient.name}`) && /, ward /.test(reply)) {
       parts.push(`${patient.name}${patient.kind === 'newborn' ? '\'s baby' : ''}, ward ${patient.ward}.`);
       if (d.months_pregnant != null) parts.push(`${d.months_pregnant} months.`);
@@ -293,19 +311,20 @@ export function spokenEnglish(reply, state, { patient = null, saved = false, mon
       if (d.date_unclear) parts.push('The next visit date was not clear.');
       if (d.follow_up_date) parts.push(`Next check-up ${new Date(`${d.follow_up_date}T00:00:00Z`).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })}.`);
     }
-    if (state.pending === 'bp') parts.push(`BP ${d.bp_systolic} over ${d.bp_diastolic}.`);
-    if (state.pending === 'hb') parts.push(`Hb ${d.hb}.`);
-    if (state.pending === 'weight_kg') parts.push(`Weight ${d.weight_kg} kilos.`);
-    parts.push('Is that correct?');
+    if (!readback) return [...parts, englishText(reply, state, { patient })].join(' ');
+    if (asked.includes('bp')) parts.push(`BP ${d.bp_systolic} over ${d.bp_diastolic}.`);
+    if (asked.includes('hb')) parts.push(`Hb ${d.hb}.`);
+    if (asked.includes('weight_kg')) parts.push(`Weight ${d.weight_kg} kilos.`);
+    parts.push(state.pending === 'all' ? 'Are these correct?' : 'Is that correct?');
     return parts.join(' ');
   }
   if (state.mode === 'pick' && / wali .*\?$/.test(reply)) {
     return [...parts, `Which ${state.candidates[0].name.split(' ')[0]}: ${state.candidates.map(p => `ward ${p.ward}`).join(' or ')}?`].join(' ');
   }
   if (reply.startsWith('Kal aapko jaana hai') && names.length) return `Tomorrow: ${names.join('; ')}.`;
-  const line = englishText(reply, state, { patient, saved, monthCount, suggest });
+  const line = englishText(reply, state, { patient, saved, monthCount, suggest, changed: show.changed });
   // After a save the warning comes last, as it does in Hindi.
-  return (saved ? [line, ...parts] : [...parts, line]).join(' ');
+  return (saved ? [line, ...parts, show.refer ? REFER_ASK.en : ''].filter(Boolean) : [...parts, line]).join(' ');
 }
 
 // ---------- Kannada (first draft: a native speaker checks every line, docs/finale-goal.md gate G9) ----------
@@ -326,6 +345,7 @@ const FIXED_KN = [
   [/^Visit ki jaankari nahi mili/, 'ಭೇಟಿಯ ವಿವರ ಸಿಗಲಿಲ್ಲ. ರೋಗಿಯ ಹೆಸರು ಮತ್ತು ಏನು ಮಾಡಿದಿರಿ ಎಂದು ಹೇಳಿ.'],
   [/^Awaaz saaf nahi aayi/, 'ಸ್ಪಷ್ಟವಾಗಿ ಕೇಳಿಸಲಿಲ್ಲ. ಹತ್ತಿರದಿಂದ ಮತ್ತೆ ಹೇಳಿ.'],
   [/visit hata di/, 'ಭೇಟಿ ರದ್ದಾಯಿತು.'],
+  [/kuch nahi badla/, 'ಏನೂ ಬದಲಾಗಿಲ್ಲ. ಉಳಿಸಿದ ಭೇಟಿ ಹಾಗೆಯೇ ಇದೆ.'],
   [/^Kya galat hai/, 'ಏನು ತಪ್ಪು? ಅದನ್ನು ಮಾತ್ರ ಹೇಳಿ.'],
   [/^Kaunsa number badalna/, 'ಯಾವ ಸಂಖ್ಯೆ ಬದಲಾಗಬೇಕು? ಉದಾಹರಣೆ: “ಮೇಲಿನದು 150”.'],
   [/^Kis patient ka visit tha\? Naam aur ward/, 'ಯಾರನ್ನು ಕಳುಹಿಸಿದಿರಿ? ಹೆಸರು ಮತ್ತು ವಾರ್ಡ್ ಹೇಳಿ.'],
@@ -341,6 +361,9 @@ const FIXED_KN = [
   [/^Agla visit .* ko likh diya/, 'ಮುಂದಿನ ಭೇಟಿಯ ದಿನಾಂಕ ಬರೆಯಲಾಗಿದೆ.'],
   [/date nahi rakhi/, 'ಸರಿ, ದಿನಾಂಕ ಬರೆದಿಲ್ಲ.'],
   [/khatra nahi dikha/, 'ಯಾವ ರೋಗಿಯಲ್ಲೂ ಅಪಾಯದ ಲಕ್ಷಣ ಕಂಡಿಲ್ಲ.'],
+  [/^Kya lakshan ya bimari/, 'ಯಾವ ಲಕ್ಷಣ ಅಥವಾ ಕಾಯಿಲೆ? ಉದಾಹರಣೆ: ಜ್ವರ, ತಲೆಸುತ್ತು, ಸುಸ್ತು, ಚರ್ಮ ಬಿಳಿಚಿದೆ.'],
+  [/^Theek hai, refer nahi likha/, 'ಸರಿ, ರೆಫರಲ್ ಬರೆದಿಲ್ಲ.'],
+  [/Neeche se ANM ko message/, 'ರೆಫರಲ್ ಬರೆಯಲಾಗಿದೆ. ಕೆಳಗಿನ ವಾಟ್ಸಾಪ್‌ನಿಂದ ಎಎನ್‌ಎಂಗೆ ಕಳುಹಿಸಿ.'],
   [/^Visit mein kya kiya/, 'ಭೇಟಿಯಲ್ಲಿ ಏನು ಮಾಡಿದಿರಿ? ಹೇಳಿ.'],
   [/BP liya tha\?/, 'ಬಿಪಿ ನೋಡಿದಿರಾ? ಸಂಖ್ಯೆ ಹೇಳಿ, ಇಲ್ಲವೇ “ತೆಗೆದುಕೊಂಡಿಲ್ಲ” ಎನ್ನಿ.'],
   [/vajan liya tha\?/, 'ಮಗುವಿನ ತೂಕ ನೋಡಿದಿರಾ? ಕೆಜಿಯಲ್ಲಿ ಹೇಳಿ, ಇಲ್ಲವೇ “ತೆಗೆದುಕೊಂಡಿಲ್ಲ” ಎನ್ನಿ.'],
@@ -350,7 +373,8 @@ const FIXED_KN = [
   [/ka referral likh diya\.$/, 'ರೆಫರಲ್ ಬರೆಯಲಾಗಿದೆ.'],
 ];
 
-function kannadaText(reply, state, { patient, saved, monthCount, suggest }) {
+function kannadaText(reply, state, { patient, saved, monthCount, suggest, changed }) {
+  if (changed) return 'ಬದಲಾಯಿಸಲಾಗಿದೆ.';
   if (saved) return `ಉಳಿಸಲಾಗಿದೆ. ಈ ತಿಂಗಳು ${monthCount} ಭೇಟಿ.${suggest ? `\nಮುಂದಿನ ಭೇಟಿಯ ದಿನ: ${dayMonth(suggest, 'kn')}. ಬರೆಯಲೇ?` : ''}`;
   const text = Object.values(WARNINGS).reduce((t, warning) => t.replace(warning, ''), reply).trim() || reply;
   const known = FIXED_KN.find(([pattern]) => pattern.test(text));
@@ -382,7 +406,7 @@ function kannadaText(reply, state, { patient, saved, monthCount, suggest }) {
   }
   if (state.mode === 'readback') {
     if (text.startsWith('Haan ya nahi')) return 'ಹೌದು ಅಥವಾ ಇಲ್ಲ ಎಂದು ಹೇಳಿ.';
-    if (text.endsWith('Sahi hai?')) return state.pending ? `${KN.fields[state.pending]} ಸರಿಯೇ?` : 'ಇದು ಸರಿಯೇ?';
+    if (text.endsWith('Sahi hai?')) return state.pending === 'all' ? 'ಈ ಸಂಖ್ಯೆಗಳು ಸರಿಯೇ?' : state.pending ? `${KN.fields[state.pending]} ಸರಿಯೇ?` : 'ಇದು ಸರಿಯೇ?';
   }
   if (state.mode === 'pick') return `ಯಾವ ${kn(state.candidates[0].name.split(' ')[0])}? ${state.candidates.map(p => `ವಾರ್ಡ್ ${p.ward}`).join(' ಅಥವಾ ')}`;
   if (state.mode === 'confirm_name') return `${kn(state.candidates[0].name)} ಎಂದು ಹೇಳಿದಿರಾ?`;
@@ -398,10 +422,25 @@ function kannadaText(reply, state, { patient, saved, monthCount, suggest }) {
 export function spokenKannada(reply, state, { patient = null, saved = false, monthCount = 0, show = {}, suggest = show.suggest } = {}) {
   const warnings = Object.entries(WARNINGS).filter(([, warning]) => reply.includes(warning)).map(([flag]) => KN.warnings[flag]);
   const d = state.draft;
-  const line = kannadaText(reply, state, { patient, saved, monthCount, suggest });
-  if (state.mode === 'readback' && d && reply.endsWith('Sahi hai?') && state.pending) {
-    const value = { bp: `${d.bp_systolic} ಬೈ ${d.bp_diastolic}`, hb: d.hb, weight_kg: `${d.weight_kg} ಕೆಜಿ` }[state.pending];
-    return [...warnings, `${KN.fields[state.pending]} ${value}. ಸರಿಯೇ?`].join(' ');
+  const line = kannadaText(reply, state, { patient, saved, monthCount, suggest, changed: show.changed });
+  const written = () => [
+    `${shownName(patient.name, 'kn')}${patient.kind === 'newborn' ? ' ಅವರ ಮಗು' : ''}, ವಾರ್ಡ್ ${patient.ward}.`,
+    d.months_pregnant != null ? `${d.months_pregnant} ತಿಂಗಳು.` : '',
+    d.medicines.length ? `${d.medicines.map(m => KN.medicines[m] ?? m).join(', ')} ಕೊಟ್ಟಿದ್ದೀರಿ.` : '',
+    d.symptoms?.length ? `ಲಕ್ಷಣಗಳು: ${symptomWords(d.symptoms, 'kn')}.` : '',
+    d.date_unclear ? 'ಮುಂದಿನ ಭೇಟಿಯ ದಿನಾಂಕ ಸ್ಪಷ್ಟವಾಗಿಲ್ಲ.' : '',
+    d.follow_up_date ? `ಮುಂದಿನ ಭೇಟಿ ${dayMonth(d.follow_up_date, 'kn')}.` : '',
+  ].filter(Boolean).join(' ');
+  const reopened = state.editing != null && patient && /, ward /.test(reply); // a saved visit: say whose it is
+  if (state.mode === 'readback' && d && reply.endsWith('Sahi hai?') && (state.pending || reopened || reply.includes('Lakshan:'))) {
+    const value = { bp: `${d.bp_systolic} ಬೈ ${d.bp_diastolic}`, hb: d.hb, weight_kg: `${d.weight_kg} ಕೆಜಿ` };
+    const numbers = (state.pending === 'all' ? state.group : [state.pending]).filter(Boolean).map(f => `${KN.fields[f]} ${value[f]}.`).join(' ');
+    const noted = reopened ? written() : reply.includes('Lakshan:') && d.symptoms?.length ? `ಲಕ್ಷಣಗಳು: ${symptomWords(d.symptoms, 'kn')}.` : '';
+    return [...warnings, noted, state.pending ? `${numbers} ${state.pending === 'all' ? 'ಇವು ಸರಿಯೇ?' : 'ಸರಿಯೇ?'}` : 'ಇದು ಸರಿಯೇ?'].filter(Boolean).join(' ');
   }
-  return (saved ? [line, ...warnings] : [...warnings, line]).join(' ');
+  // Everything written so far is said before she answers "not taken", because that answer saves the visit.
+  if (state.mode === 'ask_missing' && d && patient && /, ward .*liya tha\?/.test(reply)) {
+    warnings.push(written());
+  }
+  return (saved ? [line, ...warnings, show.refer ? REFER_ASK.kn : ''].filter(Boolean) : [...warnings, line]).join(' ');
 }

@@ -29,7 +29,7 @@ function visitResources(v, id) {
   if (v.hb != null) out.push(observation('hb', 'laboratory', loinc('718-7', 'Hemoglobin'), { valueQuantity: quantity(v.hb, 'g/dL', 'g/dL') }));
   if (v.weight_kg != null) out.push(observation('weight', 'vital-signs', loinc('29463-7', 'Body weight'), { valueQuantity: quantity(v.weight_kg, 'kg', 'kg') }));
   if (v.months_pregnant != null) out.push(observation('pregnancy', 'survey', { text: 'Months pregnant, as told by the patient' }, { valueQuantity: quantity(v.months_pregnant, 'months', 'mo') }));
-  for (const x of v.symptoms ?? []) out.push(observation(`symptom-${x.replace('_', '-')}`, 'survey', { text: 'Symptom, as reported on the visit' }, { valueString: symptomWords([x], 'en') }));
+  for (const x of v.symptoms ?? []) out.push(observation(`symptom-${x.replace(/[^a-z0-9]+/g, '-').slice(0, 40)}`, 'survey', { text: 'Symptom, as reported on the visit' }, { valueString: symptomWords([x], 'en') }));
   for (const m of v.medicines ?? []) {
     if (m === 'vaccine') out.push({ resourceType: 'Immunization', id: `${id}-vaccine`, status: 'completed', vaccineCode: { text: 'Vaccine given, name not recorded' }, patient: subject, encounter, occurrenceDateTime: v.date });
     else out.push({ resourceType: 'MedicationStatement', id: `${id}-${m.toLowerCase()}`, status: 'active', medicationCodeableConcept: { text: EN.medicines[m] ?? m }, subject, context: encounter, effectiveDateTime: v.date });

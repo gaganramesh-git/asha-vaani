@@ -1,8 +1,8 @@
 // Screen and mic wiring. All decisions live in core.js; this file only shows them, one step at a time, in Hindi, English or Kannada.
-import { handle, initialState, restore, dueVisits, sampleVisits, syncFromOtherTab, claimSummary, highRisk } from './core.js';
+import { handle, initialState, restore, dueVisits, sampleVisits, syncFromOtherTab, claimSummary, highRisk, finishedAnswer } from './core.js';
 import { toFhir } from './fhir.js';
 import { SYMPTOMS, symptomWords, isUrgent } from './symptoms.js';
-import { support, listen, speak, stopSpeaking } from './speech.js';
+import { support, listen, speak, stopSpeaking, startPhrase } from './speech.js';
 import { toSpeech as hi, inScript } from './script.js';
 import { screenText, spokenEnglish, spokenKannada, referralMessage, mustHaveFullBp, EN, KN } from './messages.js';
 
@@ -15,7 +15,7 @@ const T = (hindi, english, kannada = english) => (lang === 'en' ? english : lang
 const idleHint = () => T('माइक दबाइए और विज़िट बोलिए', 'Press the mic and say the visit', 'ಮೈಕ್ ಒತ್ತಿ ಭೇಟಿಯನ್ನು ಹೇಳಿ');
 
 const ERRORS_HI = {
-  'no-speech': 'जब तैयार हों, माइक दबाकर बोलिए।',
+  'no-speech': 'जब तैयार हों, माइक दबाइए या “शुरू” बोलिए।',
   'not-allowed': 'माइक की अनुमति नहीं मिली। नीचे लिखकर भेजिए।',
   'service-not-allowed': 'माइक की अनुमति नहीं मिली। नीचे लिखकर भेजिए।',
   'audio-capture': 'माइक नहीं मिला। नीचे लिखकर भेजिए।',
@@ -24,7 +24,7 @@ const ERRORS_HI = {
   'language-not-supported': 'यह ब्राउज़र इस भाषा को नहीं पहचानता। नीचे लिखकर भेजिए।',
 };
 const ERRORS_EN = {
-  'no-speech': 'Press the mic when you are ready.',
+  'no-speech': 'When you are ready, press the mic or say “start”.',
   'not-allowed': 'Mic permission was not given. Type below instead.',
   'service-not-allowed': 'Mic permission was not given. Type below instead.',
   'audio-capture': 'No mic found. Type below instead.',
@@ -34,7 +34,7 @@ const ERRORS_EN = {
 };
 // First draft: checked by a native speaker (docs/finale-goal.md, gate G9).
 const ERRORS_KN = {
-  'no-speech': 'ಸಿದ್ಧವಾದಾಗ ಮೈಕ್ ಒತ್ತಿ ಮಾತನಾಡಿ.',
+  'no-speech': 'ಸಿದ್ಧವಾದಾಗ ಮೈಕ್ ಒತ್ತಿ, ಅಥವಾ “ಶುರು” ಎನ್ನಿ.',
   'not-allowed': 'ಮೈಕ್‌ಗೆ ಅನುಮತಿ ಸಿಗಲಿಲ್ಲ. ಕೆಳಗೆ ಟೈಪ್ ಮಾಡಿ.',
   'service-not-allowed': 'ಮೈಕ್‌ಗೆ ಅನುಮತಿ ಸಿಗಲಿಲ್ಲ. ಕೆಳಗೆ ಟೈಪ್ ಮಾಡಿ.',
   'audio-capture': 'ಮೈಕ್ ಸಿಗಲಿಲ್ಲ. ಕೆಳಗೆ ಟೈಪ್ ಮಾಡಿ.',
@@ -161,13 +161,19 @@ function valueNode(draft, field, show = boxes) {
 function renderFocus(show) {
   const field = show.pending?.startsWith('bp') ? 'bp' : show.pending;
   const d = show.draft;
-  const visible = Boolean(d) && !show.saved && ['bp', 'hb', 'weight_kg'].includes(field) && ['readback', 'fix'].includes(state.mode);
+  const several = field === 'all' ? state.group : [];
+  const visible = Boolean(d) && !show.saved && ['all', ...NUMBER_ROWS].includes(field) && ['readback', 'fix'].includes(state.mode);
   $('focus').hidden = !visible;
   if (!visible) return;
   $('focus').classList.toggle('danger', rowFlagged(field, show.flags));
-  $('focus-label').textContent = words().labels[field];
-  const parts = field === 'bp' ? [valueNode(d, 'bp_systolic'), el('span', '/'), valueNode(d, 'bp_diastolic')] : [valueNode(d, field)];
-  $('focus-value').replaceChildren(...parts);
+  $('focus').classList.toggle('several', several.length > 0);
+  $('focus-label').textContent = several.length ? '' : words().labels[field];
+  const parts = f => (f === 'bp' ? [valueNode(d, 'bp_systolic'), el('span', '/'), valueNode(d, 'bp_diastolic')] : [valueNode(d, f)]);
+  $('focus-value').replaceChildren(...(several.length ? several.map(f => {
+    const line = el('span', null, 'one');
+    line.append(el('small', words().labels[f]), ...parts(f));
+    return line;
+  }) : parts(field)));
 }
 
 // Who this is about, plus the other entries she is also confirming.
@@ -231,22 +237,43 @@ function renderCard(show) {
   $('card-empty').hidden = Boolean(d);
 }
 
+// Every saved visit with all that was recorded, newest first, under the day it was made.
 function renderLedger() {
-  const rows = [...state.visits].reverse().slice(0, 5).map(v => {
+  const L = words().labels;
+  const rows = [];
+  let day = null;
+  for (const v of [...state.visits].reverse().sort((a, b) => b.date.localeCompare(a.date))) {
+    if (v.date !== day) {
+      day = v.date;
+      const name = day === localToday() ? T('आज', 'Today', 'ಇಂದು') : day ? showDate(day) : T('तारीख नहीं', 'No date', 'ದಿನಾಂಕ ಇಲ್ಲ');
+      rows.push(el('li', `${name} (${state.visits.filter(x => x.date === day).length})`, 'day'));
+    }
     const p = state.patients.find(x => x.id === v.patient_id);
-    const values = [
-      v.bp_systolic != null ? `${T('बीपी', 'BP', 'ಬಿಪಿ')} ${v.bp_systolic}/${v.bp_diastolic}` : '',
-      v.hb != null ? `${T('एच बी', 'Hb', 'ಎಚ್‌ಬಿ')} ${v.hb}` : '',
-      v.weight_kg != null ? `${T('वज़न', 'Weight', 'ತೂಕ')} ${v.weight_kg}` : '',
+    const readings = [
+      v.bp_systolic != null ? `${L.bp} ${v.bp_systolic}/${v.bp_diastolic}` : '',
+      v.hb != null ? `${L.hb} ${v.hb}` : '',
+      v.weight_kg != null ? `${L.weight_kg} ${v.weight_kg}` : '',
       symptomWords(v.symptoms ?? [], lang),
     ];
+    const rest = [
+      words().visits[v.visit_type] ?? '',
+      v.months_pregnant != null ? T(`${v.months_pregnant} महीने`, `${v.months_pregnant} months`, `${v.months_pregnant} ತಿಂಗಳು`) : '',
+      medicineList(v),
+      v.follow_up_date ? `${L.follow_up_date}: ${showDate(v.follow_up_date)}` : '',
+    ];
     const row = el('li', null, v.flags.length ? 'danger' : '');
-    row.append(el('span', p ? patientLine(p) : ''), el('span', values.filter(Boolean).join(' · ')));
-    if (v.flags.length && p) row.append(referralSteps(v, p));
-    return row;
-  });
+    row.append(el('span', p ? patientLine(p) : ''), el('span', readings.filter(Boolean).join(' · '), 'readings'), el('span', rest.filter(Boolean).join(' · '), 'rest'));
+    if ((v.flags.length || v.symptoms?.length || v.referred) && p) row.append(referralSteps(v, p));
+    rows.push(row);
+  }
+  $('done-count').textContent = state.visits.length;
   $('ledger').replaceChildren(...(rows.length ? rows : [el('li', T('अभी कोई विज़िट सेव नहीं हुई', 'No visits saved yet', 'ಇನ್ನೂ ಯಾವುದೇ ಭೇಟಿ ಉಳಿಸಿಲ್ಲ'), 'muted')]));
 }
+$('show-done').addEventListener('click', () => {
+  $('record').open = true;
+  $('done').focus({ preventScroll: true });
+  $('done').scrollIntoView({ block: 'start' });
+});
 
 // Refer -> referred -> ANM saw her. The message goes from her own phone; nothing is sent by the app.
 function referralSteps(v, p) {
@@ -294,7 +321,7 @@ function renderSide() {
   const risky = highRisk(state).map(h => {
     const v = h.visit;
     const bp = `${T('बीपी', 'BP', 'ಬಿಪಿ')} ${v.bp_systolic}/${v.bp_diastolic}`;
-    const reading = v.flags.map(f => (SYMPTOMS[f] ? symptomWords([f], lang) : { bp_pregnancy: bp, bp_postnatal: bp, severe_anaemia: `${T('एच बी', 'Hb', 'ಎಚ್‌ಬಿ')} ${v.hb}`, low_birth_weight: `${T('वज़न', 'Weight', 'ತೂಕ')} ${v.weight_kg}` }[f])).join(' + ');
+    const reading = (v.flags.length ? v.flags : v.symptoms ?? []).map(f => (SYMPTOMS[f] || !v.flags.length ? symptomWords([f], lang) : { bp_pregnancy: bp, bp_postnatal: bp, severe_anaemia: `${T('एच बी', 'Hb', 'ಎಚ್‌ಬಿ')} ${v.hb}`, low_birth_weight: `${T('वज़न', 'Weight', 'ತೂಕ')} ${v.weight_kg}` }[f])).join(' + ');
     const li = el('li', `${patientLine(h.patient)} · ${reading} · `, h.status === 'seen' ? '' : 'waiting');
     li.append(el('b', { refer: T('रेफ़र करें', 'refer today', 'ಇಂದೇ ರೆಫರ್ ಮಾಡಿ'), anm: T('एएनएम का देखना बाकी', 'waiting for the ANM', 'ಎಎನ್‌ಎಂ ನೋಡುವುದು ಬಾಕಿ'), seen: T('एएनएम ने देखा', 'ANM saw her', 'ಎಎನ್‌ಎಂ ನೋಡಿದರು') }[h.status]));
     // Send to the ANM from here too, so nobody has to look for it under past visits.
@@ -336,6 +363,7 @@ function quickReplies() {
   const options = {
     readback: yesNo, confirm_name: yesNo, new_patient: yesNo, new_baby: yesNo, new_mother: yesNo, new_kind: yesNo,
     ask_missing: [{ label: () => T('नहीं लिया', 'Not taken', 'ತೆಗೆದುಕೊಂಡಿಲ್ಲ'), say: T('nahi liya', 'not taken', 'not taken') }],
+    ask_symptoms: [{ label: () => T('कोई लक्षण नहीं', 'No symptoms', 'ಯಾವುದೇ ಲಕ್ಷಣ ಇಲ್ಲ'), say: T('nahi', 'no', 'no') }],
     pick: state.candidates.map(p => ({ label: () => T(`वार्ड ${p.ward}`, `Ward ${p.ward}`, `ವಾರ್ಡ್ ${p.ward}`), sub: heard(p.name), say: `ward ${p.ward}` })),
     // Not offered when the engine would refuse it.
     fix: mustHaveFullBp(state, patient) ? [] : [{ label: () => T('पता नहीं', 'Not known', 'ಗೊತ್ತಿಲ್ಲ'), say: T('pata nahi', 'not known', 'not known') }],
@@ -425,6 +453,8 @@ function process(text, { confidence, typed = false, label = () => heard(text) } 
   }
   // Hands-free: listen again once the reply has been spoken. After two unclear sentences in a noisy place it stays quiet and just listens.
   if (!state.noise) understoodAt = Date.now();
+  // A finished visit or an answered question ends her turn: the mic then waits for a press or "start".
+  if (handsFree && state.mode === 'idle' && !state.suggest && understood(result)) { rest(); setListening(false); }
   const mine = ++turn;
   if (handsFree && state.noise > 1) listenSoon();
   else speak(spokenText, () => { if (mine === turn) listenSoon(); }, lang);
@@ -441,14 +471,16 @@ function showSaveWarning(justSaved = false) {
 
 function setListening(on) {
   $('mic').classList.toggle('on', on);
+  $('mic').classList.toggle('waiting', !on && waiting);
   $('mic').setAttribute('aria-pressed', String(on));
-  $('mic-label').textContent = on ? T('सुन रही हूँ… (पूरा हुआ? दबाइए)', 'Listening… (done? press)', 'ಕೇಳುತ್ತಿದೆ… (ಮುಗಿಯಿತೇ? ಒತ್ತಿ)') : T('बोलिए', 'Speak', 'ಹೇಳಿ');
+  $('mic-label').textContent = on ? T('सुन रही हूँ… (पूरा हुआ? दबाइए)', 'Listening… (done? press)', 'ಕೇಳುತ್ತಿದೆ… (ಮುಗಿಯಿತೇ? ಒತ್ತಿ)') : waiting ? T('दबाइए, या “शुरू” बोलिए', 'Press, or say “start”', 'ಒತ್ತಿ, ಅಥವಾ “ಶುರು” ಎನ್ನಿ') : T('बोलिए', 'Speak', 'ಹೇಳಿ');
 }
 
-// One press keeps the mic on, visit after visit, until she presses again with nothing said. It also stops on a blocked mic,
-// after QUIET_MS with nothing understood, and waits while the page is out of sight.
-const QUIET_MS = 120000, TRIES = 5;
-let handsFree = false, understoodAt = 0, failures = 0, turn = 0, gap = null, awake = null;
+// A press, or the word "start", turns the mic on (handsFree) until that visit or question is finished. Then it only waits for
+// "start" (waiting): anything else said near the phone is dropped. Waiting also follows a press with nothing said and QUIET_MS with
+// nothing understood. It goes fully off on a blocked mic, after WAIT_MS of waiting, on the "How to use" tab, and while the page is hidden.
+const QUIET_MS = 120000, WAIT_MS = 600000, TRIES = 5;
+let handsFree = false, waiting = false, understoodAt = 0, failures = 0, turn = 0, gap = null, awake = null;
 
 // A phone that locks its screen also cuts the mic.
 function keepAwake() {
@@ -464,20 +496,38 @@ function dropTurn() {
   $('partial').textContent = '';
   setListening(false);
 }
-function micOff() {
-  handsFree = false;
+function rest() {
+  handsFree = false; waiting = !wispr; understoodAt = Date.now(); failures = 0;
   awake?.release(); awake = null;
+}
+function micOff() {
+  rest();
+  waiting = false;
   dropTurn();
 }
+function standBy() {
+  rest();
+  dropTurn();
+  listenSoon(300);
+}
+const understood = r => !state.noise && !/^(Visit ki jaankari nahi mili|Aise boliye)/.test(r.say.text);
+// "Start the meeting" is not for the app; "start, Pooja BP 120 by 80" is.
+const forTheApp = text => { const r = handle(state, text, { today: localToday(), lang }); return !r.state.noise && !/^(Visit ki jaankari nahi mili|Aise boliye|Awaaz saaf)/.test(r.say.text); };
+// "Start" can work before the first press only where she has already allowed the mic: the page never asks by itself.
+async function offerStart() {
+  const allowed = await navigator.permissions?.query({ name: 'microphone' }).catch(() => null);
+  if (allowed?.state === 'granted' && voice && !wispr && !handsFree && !waiting && !listener && $('howto').hidden) standBy();
+}
 function listenSoon(ms = 0) {
-  if (!handsFree || listener || document.hidden) return;
-  if (Date.now() - understoodAt > QUIET_MS) { micOff(); return showMicMessage('no-speech'); }
-  setListening(true);
+  if (!(handsFree || waiting) || listener || document.hidden) return;
+  if (waiting && Date.now() - understoodAt > WAIT_MS) return micOff();
+  if (handsFree && Date.now() - understoodAt > QUIET_MS) { standBy(); return showMicMessage('no-speech'); }
+  setListening(handsFree);
   clearTimeout(gap);
-  gap = setTimeout(() => { gap = null; if (handsFree && !document.hidden) startListening(); }, ms);
+  gap = setTimeout(() => { gap = null; if ((handsFree || waiting) && !document.hidden) startListening(); }, ms);
 }
 document.addEventListener('visibilitychange', () => {
-  if (!handsFree) return;
+  if (!handsFree && !waiting) return;
   if (document.hidden) { dropTurn(); stopSpeaking(); }
   else { keepAwake(); listenSoon(300); }
 });
@@ -491,11 +541,21 @@ function showMicMessage(code) {
 
 function startListening() {
   if (listener) return;
-  setListening(true);
+  setListening(!waiting);
   const mine = listener = listen({
     onPartial: text => { if (listener !== mine) return; failures = 0; $('partial').textContent = heard(text); },
-    onResult: (text, confidence) => { failures = 0; $('partial').textContent = ''; process(text, { confidence }); },
+    onResult: (text, confidence) => { failures = 0; $('partial').textContent = '';
+      const after = startPhrase(text);
+      if (after === '') return turnOn();
+      if (!waiting) return process(text, { confidence });
+      if (!forTheApp(after)) return listenSoon(300);
+      waiting = false; handsFree = true; keepAwake();
+      process(after, { confidence });
+    },
     onError: code => {
+      if (waiting && code !== 'no-speech' && (!['network', 'aborted'].includes(code) || failures >= TRIES)) return micOff();
+      if (waiting && code === 'no-speech') { failures = 0; return listenSoon(300); }
+      if (waiting) return listenSoon(500 * ++failures);
       if (handsFree && code === 'no-speech') { failures = 0; return listenSoon(300); }
       // The phone or the network cut the turn short: try again a few times before giving up.
       if (handsFree && ['network', 'aborted'].includes(code) && ++failures <= TRIES) return listenSoon(500 * failures);
@@ -504,26 +564,38 @@ function startListening() {
       if (code !== 'aborted' || wasOn) showMicMessage(code);
     },
     onEnd: () => { if (listener !== mine) return; listener = null; $('partial').textContent = ''; setListening(false); },
-  }, { wispr, names: state.patients.map(p => p.name), lang });
+  }, { wispr, names: state.patients.map(p => p.name), lang, startOnly: waiting,
+    isAnswer: text => startPhrase(text) === '' || (!waiting && finishedAnswer(state, text, lang)) });
 }
 
-$('mic').addEventListener('click', () => {
-  const mine = ++turn;
-  stopSpeaking();
-  if (gap) { micOff(); return showMicMessage('no-speech'); }
-  if (listener) { // words heard: they are sent now. Nothing heard: the mic goes off.
-    if (!$('partial').textContent) { handsFree = false; awake?.release(); awake = null; }
-    return listener.stop();
-  }
-  const talking = handsFree || state.mode !== 'idle'; // pressed while the app was speaking: she can talk at once
-  handsFree = !wispr; understoodAt = Date.now(); failures = 0;
+// After a press or "start". Mid-visit the open question is already on the screen, so it only listens.
+function turnOn(atOnce = false) {
+  const talking = atOnce || handsFree || state.mode !== 'idle';
+  turn++;
+  handsFree = !wispr; waiting = false; understoodAt = Date.now(); failures = 0;
   keepAwake();
+  if (listener) dropTurn(); // the one that was waiting for "start"
   if (talking) return startListening();
+  setListening(false);
   $('example').hidden = true;
   const prompt = () => T('बोलिए, किसकी विज़िट थी?', 'Whose visit was it?', 'ಯಾರ ಭೇಟಿ? ಹೇಳಿ.');
   addBubble('app', prompt);
   $('ask').textContent = prompt();
-  speak(prompt(), () => { if (mine === turn) startListening(); }, lang);
+  const asked = turn;
+  speak(prompt(), () => { if (asked === turn) startListening(); }, lang);
+}
+
+$('mic').addEventListener('click', () => {
+  turn++;
+  stopSpeaking();
+  if (handsFree && gap) { standBy(); return showMicMessage('no-speech'); }
+  if (listener && !waiting) { // words heard: they are sent now. Nothing heard: back to waiting.
+    if (handsFree && !$('partial').textContent) { standBy(); return showMicMessage('no-speech'); }
+    return listener.stop();
+  }
+  const cutIn = waiting && !listener && !gap; // pressed while the app was still speaking: she can talk at once
+  clearTimeout(gap); gap = null;
+  turnOn(cutIn);
 });
 
 // Typed and sample sentences: the answer appears at the top, so bring it into view.
@@ -544,7 +616,7 @@ $('type-form').addEventListener('submit', e => {
 document.querySelectorAll('[data-say]').forEach(button => button.addEventListener('click', () => submitText(T(button.dataset.say, button.dataset.sayEn ?? button.dataset.say, button.dataset.sayKn ?? button.dataset.sayEn ?? button.dataset.say))));
 
 $('reset').addEventListener('click', () => {
-  micOff();
+  if (handsFree || waiting) standBy(); else micOff();
   stopSpeaking();
   state = demoState();
   $('save-warning').hidden = persist();
@@ -616,6 +688,7 @@ function showTab(name) {
   document.querySelector('.book').hidden = $('demo').hidden = howto;
   document.querySelectorAll('[data-tab]').forEach(b => (b.dataset.tab === name ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
   window.scrollTo(0, 0);
+  if (!howto) offerStart();
 }
 document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
 $('start').addEventListener('click', () => { showTab('register'); $('mic').focus(); });
@@ -652,5 +725,5 @@ showTab(seen || state.mode !== 'idle' ? 'register' : 'howto');
 fetch('/api/config').then(r => (r.ok ? r.json() : { wispr: false })).catch(() => ({ wispr: false })).then(config => {
   wispr = Boolean(config.wispr) && Boolean(navigator.mediaDevices?.getUserMedia) && globalThis.isSecureContext;
   applyLanguage();
-  if (wispr) { $('mic').disabled = false; $('browser-note').hidden = true; }
+  if (wispr) { micOff(); $('mic').disabled = false; $('browser-note').hidden = true; }
 });
