@@ -154,6 +154,12 @@ h1 { white-space: nowrap; } .label { padding: 9px 18px 10px; }
 #log:lang(en):empty::before { content: 'Nothing said yet.'; } :lang(en) > * #log .you::before { content: 'You: '; } :lang(en) > * #log .app::before { content: 'Register: '; }
 @media (max-height: 700px) and (max-width: 899px) { .visit-open .tools { flex-direction: row; } }
 
+/* Speech switch: Sarvam or the phone's own recogniser, styled like the language switch */
+.stt { display: flex; } .stt button { min-height: 44px; padding: 4px 12px; border-color: #dbe5f2; background: transparent; color: #fff; border-radius: 0; font-size: .85rem; } .stt button + button { border-left: 0; }
+.stt button[aria-pressed="false"]:hover:not(:disabled) { background: #31446a; color: #fff; } .stt button[aria-pressed="true"] { background: #dbe5f2; border-color: #dbe5f2; color: var(--ink); font-weight: 800; }
+.stt button:disabled { opacity: .55; cursor: not-allowed; }
+.visit-open .stt { display: none; }
+
 /* Index tabs on the register's edge. They give way while a visit is open. */
 #tabs { display: flex; gap: 4px; max-width: 1240px; margin: 0 auto; }
 #tabs button { min-height: 46px; border: 0; border-radius: 4px 4px 0 0; background: #31446a; color: #fff; padding: 6px 18px; }
@@ -226,3 +232,33 @@ body.printing-claim #claim .export { display: none; }
 #shortcuts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 #shortcuts button { min-height: 52px; font: 700 1rem/1.3 var(--print); padding: 6px 10px; }
 .visit-open #shortcuts { display: none; }
+
+/* Account and sync: a small tag on the cover, and a plain dialog. */
+.account { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+#account { min-height: 40px; padding: 2px 12px; border-color: #dbe5f2; background: transparent; color: #fff; font-size: .9rem; }
+#account:hover:not(:disabled) { background: #31446a; }
+#sync-status.waiting { color: var(--marigold); font-weight: 700; }
+.signed-in #reset { display: none; }
+dialog.login { width: min(420px, calc(100vw - 24px)); border: 0; padding: 20px; background: var(--page); color: var(--ink); }
+dialog.login::backdrop { background: rgb(17 27 46 / .7); }
+dialog.login h2 { margin-top: 0; }
+#signed-out, #signed-in { display: flex; flex-direction: column; gap: 8px; }
+.login-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+button.primary { background: var(--marigold); border-color: var(--marigold-deep); }
+button.primary:hover:not(:disabled) { background: #ffbd2e; }
+.error { color: var(--danger); font-weight: 700; min-height: 1.5em; }
+dialog.login .close { margin-top: 12px; width: 100%; }
+@media (max-width: 899px) { #account { font-size: .8rem; } .visit-open .account { display: none; } }
+
+/* Supervisor (ANM) page */
+.anm main { max-width: 1100px; margin: 0 auto; display: grid; gap: 12px; }
+.anm .page { min-height: 0; } /* the register's tall two-page spread does not apply here */
+.anm form { display: grid; gap: 6px; max-width: 420px; }
+.anm .cards { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.anm table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+.anm th, .anm td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+.anm tr.danger td { color: var(--danger); font-weight: 700; }
+.anm .flag { border-left: 6px solid var(--danger); background: var(--danger-bg); padding: 10px 12px; }
+.anm .flag + .flag { margin-top: 8px; }
+.anm .ok { color: #0b6e4f; font-weight: 700; }
+.anm .row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }

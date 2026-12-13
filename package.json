@@ -5,12 +5,18 @@
   "type": "module",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test",
+    "test": "node --test \"test/**/*.test.js\"",
     "fresh-check": "node scripts/fresh-check.js",
-    "goal": "node scripts/goal.mjs",
-    "smoke": "node scripts/smoke.mjs"
+    "goal": "node scripts/goal.js",
+    "goal:loop": "node scripts/goal.js --loop",
+    "goal:finale": "node scripts/goal.mjs",
+    "smoke": "node scripts/smoke.mjs",
+    "demo-accounts": "node scripts/demo-accounts.js",
+    "goal:sarvam": "node scripts/sarvam-goal.js",
+    "goal:sarvam:loop": "node scripts/sarvam-goal.js --loop",
+    "smoke:sarvam": "node scripts/sarvam-smoke.mjs"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22.13"
   }
 }

@@ -49,7 +49,7 @@ const HELPERS = `
     [...document.querySelectorAll('header *, button, a, #ask, #tabs')].some(n => n.offsetParent && n.getBoundingClientRect().right > screen + 1); };
 `;
 
-const server = spawn(process.execPath, ['server.js'], { env: { ...process.env, PORT: String(PORT), WISPR_API_KEY: '' }, stdio: 'ignore' });
+const server = spawn(process.execPath, ['server.js'], { env: { ...process.env, PORT: String(PORT), SARVAM_API_KEY: '' }, stdio: 'ignore' });
 const profile = mkdtempSync(join(tmpdir(), 'asha-smoke-'));
 const chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${DEBUG}`, `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check',
   '--disable-gpu', '--mute-audio', 'about:blank'], { stdio: 'ignore' });

@@ -5,6 +5,8 @@ import { SYMPTOMS, symptomWords, isUrgent } from './symptoms.js';
 import { support, listen, speak, stopSpeaking } from './speech.js';
 import { toSpeech as hi } from './devanagari.js';
 import { screenText, spokenEnglish, spokenKannada, referralMessage, mustHaveFullBp, EN, KN } from './messages.js';
+import { createAccount, cachedUser, registerKey } from './account.js';
+import { STT_STORE, COOL_OFF_MS, sarvamReady, initialChoice, chooseEngine, engineLabel, fallbackMessage } from './stt.js';
 
 const STORE = 'asha-vaani-v2'; // bump when the saved state's shape changes
 const START_PROMPT = 'Boliye, kiska visit tha?';
@@ -21,7 +23,6 @@ const ERRORS_HI = {
   'service-not-allowed': 'माइक की अनुमति नहीं मिली। नीचे लिखकर भेजिए।',
   'audio-capture': 'माइक नहीं मिला। नीचे लिखकर भेजिए।',
   network: 'आवाज़ पहचानने के लिए इंटरनेट चाहिए। नीचे लिखकर भेजिए।',
-  'wispr-failed': 'Wispr Flow से जवाब नहीं मिला। नीचे लिखकर भेजिए।',
   'language-not-supported': 'यह ब्राउज़र इस भाषा को नहीं पहचानता। नीचे लिखकर भेजिए।',
 };
 const ERRORS_EN = {
@@ -30,7 +31,6 @@ const ERRORS_EN = {
   'service-not-allowed': 'Mic permission was not given. Type below instead.',
   'audio-capture': 'No mic found. Type below instead.',
   network: 'Speech recognition needs internet. Type below instead.',
-  'wispr-failed': 'Wispr Flow did not answer. Type below instead.',
   'language-not-supported': 'This browser cannot recognise this language. Type below instead.',
 };
 // First draft: checked by a native speaker (docs/finale-goal.md, gate G9).
@@ -40,7 +40,6 @@ const ERRORS_KN = {
   'service-not-allowed': 'ಮೈಕ್‌ಗೆ ಅನುಮತಿ ಸಿಗಲಿಲ್ಲ. ಕೆಳಗೆ ಟೈಪ್ ಮಾಡಿ.',
   'audio-capture': 'ಮೈಕ್ ಸಿಗಲಿಲ್ಲ. ಕೆಳಗೆ ಟೈಪ್ ಮಾಡಿ.',
   network: 'ಧ್ವನಿ ಗುರುತಿಸಲು ಇಂಟರ್ನೆಟ್ ಬೇಕು. ಕೆಳಗೆ ಟೈಪ್ ಮಾಡಿ.',
-  'wispr-failed': 'Wispr Flow ಉತ್ತರಿಸಲಿಲ್ಲ. ಕೆಳಗೆ ಟೈಪ್ ಮಾಡಿ.',
   'language-not-supported': 'ಈ ಬ್ರೌಸರ್ ಈ ಭಾಷೆಯನ್ನು ಗುರುತಿಸುವುದಿಲ್ಲ. ಕೆಳಗೆ ಟೈಪ್ ಮಾಡಿ.',
 };
 const WORDS_HI = { labels: { visit_type: 'विज़िट', months_pregnant: 'महीने', bp: 'बीपी', hb: 'एच बी', weight_kg: 'वज़न (किलो)', medicines: 'दवाई / टीका', follow_up_date: 'अगला चेकअप' },
@@ -79,9 +78,11 @@ const showDate = iso => new Date(`${iso}T00:00:00Z`).toLocaleDateString(T('hi-IN
 const patientLine = p => { const baby = p.kind === 'newborn'; return T(`${hi(p.name)}${baby ? ' का बच्चा' : ''} · वार्ड ${p.ward}`, `${p.name}${baby ? "'s baby" : ''} · Ward ${p.ward}`, `${p.name}${baby ? ' ಅವರ ಮಗು' : ''} · ವಾರ್ಡ್ ${p.ward}`); };
 const medicineList = d => d.medicines.map(m => words().medicines[m] ?? m).join(', ');
 
+// Logged out, the register is this phone's own. Logged in, each ASHA has her own register on the phone.
+let storeKey = cachedUser() ? registerKey(cachedUser()) : STORE;
 function load() {
   try {
-    const stored = localStorage.getItem(STORE);
+    const stored = localStorage.getItem(storeKey);
     if (stored) return restore(JSON.parse(stored));
   } catch { /* private window or blocked storage: start fresh */ }
   return demoState();
@@ -89,20 +90,48 @@ function load() {
 // Sample patients plus made-up past visits, so the lists and the claim sheet have something to show.
 const demoState = () => ({ ...initialState(), visits: sampleVisits(localToday()) });
 // Returns false when the browser would not store it, so the screen can say so instead of claiming it was saved.
+function save() {
+  try { localStorage.setItem(storeKey, JSON.stringify(state)); return true; } catch { return false; }
+}
 function persist() {
-  try { localStorage.setItem(STORE, JSON.stringify(state)); return true; } catch { return false; }
+  const stored = save();
+  account.changed(); // sync runs later; saving never waits for the network
+  return stored;
 }
 // Another tab saved: take its visits, keep whatever is open here.
 addEventListener('storage', e => {
-  if (e.key !== STORE || !e.newValue) return;
+  if (e.key !== storeKey || !e.newValue) return;
   try { state = syncFromOtherTab(state, JSON.parse(e.newValue)); } catch { return; }
   renderSide();
   renderLedger();
 });
 
 let state = load();
+const account = createAccount({
+  $: id => document.getElementById(id),
+  T, // account lines have no Kannada yet, so Kannada shows the English line
+  getState: () => state,
+  // Records from the server: keep them and redraw, but this is not a new save.
+  setState: next => { state = next; save(); redraw(); },
+  onUserChange: user => {
+    listener?.abort();
+    stopSpeaking();
+    storeKey = user ? registerKey(user) : STORE;
+    state = load();
+    corrections = {};
+    lastReply = null;
+    $('log').replaceChildren();
+    redraw();
+  },
+});
 let listener = null;
-let wispr = false;
+// Speech recognition: her choice on the switch (Sarvam or the phone's own), and what can actually listen.
+let sttLoaded = false;                               // until /api/config answers, nothing is known about Sarvam
+let sttReady = { ok: false, reason: 'no-server' };
+let sttChoice = 'browser';
+let sttFailedAt = 0;                                 // when Sarvam last failed: the phone listens for a while after
+let sttTimer = null;
+
 let lastReply = null;          // what is on screen, so switching language can redraw it
 let corrections = {};          // field -> the value that was struck out in the open visit
 const { voice, note } = support();
@@ -416,7 +445,8 @@ function process(text, { confidence, typed = false, spoken = false } = {}) {
     $('claim').scrollIntoView({ block: 'center' });
   }
   // Hands-free: while a visit is open, listen again once the reply has been spoken.
-  const keepListening = spoken && !wispr && (state.mode !== 'idle' || state.suggest) && state.noise < 2;
+  // Only the phone's own recogniser knows when she stops talking; Sarvam waits for a tap.
+  const keepListening = spoken && engineNow().engine === 'browser' && (state.mode !== 'idle' || state.suggest) && state.noise < 2;
   speak(spokenText, () => { if (keepListening) startListening(); }, lang);
 }
 
@@ -435,21 +465,69 @@ function setListening(on) {
   $('mic-label').textContent = on ? T('सुन रही हूँ… (पूरा हुआ? दबाइए)', 'Listening… (done? press)', 'ಕೇಳುತ್ತಿದೆ… (ಮುಗಿಯಿತೇ? ಒತ್ತಿ)') : T('बोलिए', 'Speak', 'ಹೇಳಿ');
 }
 
+const engineNow = () => chooseEngine({ choice: sttChoice, ready: sttReady, online: navigator.onLine, browserVoice: voice, failedAt: sttFailedAt, now: Date.now() });
+
+// The switch shows her choice; the line beside it always names the engine that will actually listen, and why.
+function renderStt() {
+  $('stt-sarvam').setAttribute('aria-pressed', String(sttChoice === 'sarvam'));
+  $('stt-browser').setAttribute('aria-pressed', String(sttChoice === 'browser'));
+  $('stt-sarvam').disabled = sttLoaded && !sttReady.ok;
+  $('stt-browser').disabled = !voice;
+  if (!sttLoaded) { $('stt-status').textContent = T('आवाज़ पहचान जाँच रहे हैं…', 'Checking speech…', 'ಧ್ವನಿ ಗುರುತಿಸುವಿಕೆ ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ…'); return; }
+  const now = engineNow();
+  $('stt-status').textContent = engineLabel(lang, now);
+  $('stt-sarvam').title = sttReady.ok ? '' : engineLabel(lang, { engine: 'browser', reason: sttReady.reason });
+  $('mic').disabled = now.engine === 'typing';
+  $('browser-note').hidden = now.engine === 'sarvam' || !note;
+  // After a failure, show Sarvam back on the switch's line once the cooling-off time is over.
+  clearTimeout(sttTimer);
+  if (now.reason === 'after-failure') sttTimer = setTimeout(renderStt, sttFailedAt + COOL_OFF_MS - Date.now() + 50);
+}
+
+function chooseStt(choice) {
+  listener?.abort();
+  sttChoice = choice;
+  sttFailedAt = 0; // pressing the switch tries Sarvam again at once
+  try { localStorage.setItem(STT_STORE, choice); } catch { /* not remembered next time */ }
+  renderStt();
+}
+$('stt-sarvam').addEventListener('click', () => chooseStt('sarvam'));
+$('stt-browser').addEventListener('click', () => chooseStt('browser'));
+addEventListener('online', renderStt);
+addEventListener('offline', renderStt);
+
 function startListening() {
   if (listener) return;
+  const { engine } = engineNow();
+  if (engine === 'typing') return showTyping();
+  let retry = false;
   setListening(true);
   listener = listen({
     onPartial: text => { $('partial').textContent = text; },
     onResult: (text, confidence) => { $('partial').textContent = ''; process(text, { confidence, spoken: true }); },
-    onError: code => {
+    onError: (code, reason) => {
       if (code === 'aborted') return;
+      if (code === 'sarvam-failed') {
+        // Nothing she said is lost from the visit: she says it again, and the phone listens this time.
+        sttFailedAt = Date.now();
+        const next = engineNow().engine;
+        const message = fallbackMessage(lang, reason, next);
+        addBubble('app', message);
+        $('ask').textContent = message;
+        renderStt();
+        if (next === 'browser') retry = message; else showTyping();
+        return;
+      }
       const message = T(ERRORS_HI, ERRORS_EN, ERRORS_KN)[code] ?? T('माइक में दिक्कत आई। दोबारा कोशिश करें।', 'Mic problem. Please try again.', 'ಮೈಕ್‌ನಲ್ಲಿ ತೊಂದರೆ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.');
       addBubble('app', message);
       $('ask').textContent = message;
       if (code !== 'no-speech') showTyping();
     },
-    onEnd: () => { listener = null; $('partial').textContent = ''; setListening(false); },
-  }, { wispr, names: state.patients.map(p => p.name), lang });
+    onEnd: () => {
+      listener = null; $('partial').textContent = ''; setListening(false);
+      if (retry) speak(retry, () => startListening(), lang);
+    },
+  }, { engine, lang });
 }
 
 $('mic').addEventListener('click', () => {
@@ -530,7 +608,9 @@ function applyLanguage() {
     node.setAttribute('aria-label', T(node.dataset.hiLabel, node.dataset.enLabel, node.dataset.knLabel ?? node.dataset.enLabel));
   });
   document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
+  account.render();
   setListening(false);
+  renderStt();
 }
 
 // Two tabs. A first-time visitor starts on "How to use"; after that the register opens straight away.
@@ -575,8 +655,13 @@ let seen = false;
 try { seen = Boolean(localStorage.getItem(SEEN_STORE)); } catch { /* show it */ }
 showTab(seen || state.mode !== 'idle' ? 'register' : 'howto');
 
-fetch('/api/config').then(r => (r.ok ? r.json() : { wispr: false })).catch(() => ({ wispr: false })).then(config => {
-  wispr = Boolean(config.wispr) && Boolean(navigator.mediaDevices?.getUserMedia) && globalThis.isSecureContext;
-  $('provider').textContent = wispr ? 'Speech: Wispr Flow' : 'Wispr key not set: using browser speech';
-  if (wispr) { $('mic').disabled = false; $('browser-note').hidden = true; }
+fetch('/api/config').then(r => (r.ok ? r.json() : null)).catch(() => null).then(config => {
+  account.start(config ?? {}); // no server (the static demo) or no accounts: stays local-only
+  sttReady = sarvamReady({ config, secure: globalThis.isSecureContext,
+    mic: Boolean(navigator.mediaDevices?.getUserMedia) && typeof MediaRecorder === 'function' });
+  let stored = null;
+  try { stored = localStorage.getItem(STT_STORE); } catch { /* first choice again */ }
+  sttChoice = initialChoice(stored, sttReady);
+  sttLoaded = true;
+  renderStt();
 });

@@ -13,7 +13,7 @@ const SKIP = ['.env', 'node_modules', '.git', '.DS_Store', '.impeccable'];
 if (source) execFileSync('git', ['clone', '--depth', '1', source, repo], { stdio: 'inherit' });
 else cpSync(process.cwd(), repo, { recursive: true, filter: path => !SKIP.includes(basename(path)) });
 
-const compose = (...args) => execFileSync('docker', ['compose', '-p', 'asha-fresh', ...args], { cwd: repo, stdio: 'inherit', env: { ...process.env, WISPR_API_KEY: '' } });
+const compose = (...args) => execFileSync('docker', ['compose', '-p', 'asha-fresh', ...args], { cwd: repo, stdio: 'inherit', env: { ...process.env, SARVAM_API_KEY: '' } });
 let ok = false;
 try {
   compose('up', '--build', '-d');
@@ -22,7 +22,7 @@ try {
     try {
       const page = await (await fetch('http://localhost:3000/')).text();
       const config = await (await fetch('http://localhost:3000/api/config')).json();
-      ok = /<h1[^>]*>ASHA Vaani<\/h1>/.test(page) && config.wispr === false;
+      ok = /<h1[^>]*>ASHA Vaani<\/h1>/.test(page) && config.sarvam === false;
     } catch { /* not listening yet */ }
   }
 } finally {

@@ -1,4 +1,4 @@
-// Speech in and out. Two interchangeable recognisers: Wispr Flow (when the server has a key) or the browser's.
+// Speech in and out. Two interchangeable recognisers: Sarvam (when the server has a key) or the browser's.
 // Both report through the same callbacks: onPartial(text), onEnd(), onResult(text, confidence), onError(code).
 import { toSpeech } from './devanagari.js';
 
@@ -50,7 +50,7 @@ function browserListener(cb, lang) {
   return { stop: () => rec.stop(), abort: () => { aborted = true; rec.abort(); } };
 }
 
-// Wispr needs 16 kHz mono WAV, so the recording is resampled and wrapped in a WAV header here.
+// Sarvam is sent 16 kHz mono WAV, so the recording is resampled and wrapped in a WAV header here.
 async function toWavBase64(blob) {
   const context = new AudioContext();
   const audio = await context.decodeAudioData(await blob.arrayBuffer());
@@ -74,8 +74,9 @@ async function toWavBase64(blob) {
   return btoa(binary);
 }
 
-// Tap to start, tap again to stop (or it stops by itself after 20 seconds).
-function wisprListener(cb, names) {
+// Tap to start, tap again to stop (or it stops by itself after 20 seconds; Sarvam takes up to 30).
+// A Sarvam failure is reported as onError('sarvam-failed', reason), so the page can fall back to the phone's speech.
+function sarvamListener(cb, lang) {
   let recorder, timer, aborted = false;
   navigator.mediaDevices.getUserMedia({ audio: true }).then(stream => {
     if (aborted) return stream.getTracks().forEach(t => t.stop());
@@ -86,20 +87,21 @@ function wisprListener(cb, names) {
       clearTimeout(timer);
       stream.getTracks().forEach(t => t.stop());
       if (aborted) return cb.onEnd();
+      cb.onPartial('Sarvam…');
+      let reply = null, reason = 'unreachable';
       try {
-        cb.onPartial('Wispr Flow is transcribing…');
         const response = await fetch('/api/transcribe', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ audio: await toWavBase64(new Blob(chunks)), names }),
+          body: JSON.stringify({ audio: await toWavBase64(new Blob(chunks)), lang }),
         });
-        if (!response.ok) throw new Error(`transcribe ${response.status}`);
-        const { text } = await response.json();
-        if (text) cb.onResult(text, undefined);
-        else cb.onError('no-speech');
-      } catch {
-        cb.onError('wispr-failed');
-      }
+        reply = await response.json().catch(() => null);
+        if (!response.ok) { reason = reply?.reason ?? 'upstream'; reply = null; }
+      } catch { /* no signal, or the recording could not be converted */ }
+      if (aborted) return cb.onEnd();
+      if (!reply) cb.onError('sarvam-failed', reason);
+      else if (reply.text) cb.onResult(reply.text, undefined);
+      else cb.onError('no-speech'); // silence: ask again, Sarvam stays on
       cb.onEnd();
     };
     recorder.start();
@@ -109,7 +111,8 @@ function wisprListener(cb, names) {
   return { stop, abort: () => { aborted = true; stop(); } };
 }
 
-export const listen = (cb, { wispr = false, names = [], lang = 'hi' } = {}) => (wispr ? wisprListener(cb, names) : browserListener(cb, lang));
+// engine: 'sarvam' (through our server) or 'browser' (the phone's own recogniser), as stt.js chooses.
+export const listen = (cb, { engine = 'browser', lang = 'hi' } = {}) => (engine === 'sarvam' ? sarvamListener(cb, lang) : browserListener(cb, lang));
 
 // Calls done() once, when speaking finishes. The timer covers browsers that never fire onend.
 export function speak(text, done = () => {}, lang = 'hi') {

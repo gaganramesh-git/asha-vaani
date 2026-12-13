@@ -12,7 +12,7 @@ Built for **India Runs on Voice** (Scaler × Wispr Flow), Healthcare access.
 docker compose up
 ```
 
-Open **http://localhost:3000** in **Chrome**. No keys and no `.env` file are needed. (Without Docker: `node server.js`, Node 20 or newer.)
+Open **http://localhost:3000** in **Chrome**. No keys and no `.env` file are needed. (Without Docker: `node server.js`, Node 22.13 or newer.)
 
 - **Voice** uses Chrome's speech recognition, which needs a mic and an internet connection. Open the app on `localhost`; browsers block the mic on plain-http network addresses.
 - **No mic, or another browser?** On **करके देखें (Test it)**, open **डेमो / बिना माइक (Demo and typing)**, then type in the box or click a sample sentence. They run through exactly the same engine. The drawer opens by itself when the browser has a voice limitation. The screen opens in Hindi because it is made for ASHA workers; the **English** and **ಕನ್ನಡ** buttons switch the screen, the spoken replies and the language the mic listens for.
@@ -52,12 +52,12 @@ mic ─► speech provider ─► handle(state, sentence) ─► { reply, record
         │                        ├─ core.js      conversation: which patient, read-back, corrections, save
         │                        ├─ rules.js     fixed danger thresholds
         │                        └─ symptoms.js  fixed list of danger symptoms said in words
-        └─ Wispr Flow API if WISPR_API_KEY is set, otherwise the browser's recogniser
+        └─ Sarvam speech-to-text if SARVAM_API_KEY is set (switchable to the phone's recogniser), otherwise the browser's recogniser
 ```
 
 - **No paid AI in the core.** Extraction and danger rules are our own code and give the same result every time.
-- **Swappable speech.** With a key, the server proxies audio to the Wispr Flow API and passes patient names as dictionary context. The key stays on the server. Without one, the screen says "Wispr key not set". The Wispr path is written from Wispr's public API docs and **has not been tested against the live API**, because API access requires approval.
-- **If you set a Wispr key,** change the port line in `docker-compose.yml` to `"127.0.0.1:3000:3000"`. The transcribe endpoint has no login; it only checks the page's origin and limits requests to 20 a minute, which does not stop a script on your network from using your key.
+- **Swappable speech.** A switch at the top picks **Sarvam** or **Phone**. With `SARVAM_API_KEY` set, the server relays her recording to Sarvam's speech-to-text in the page's language (hi-IN, en-IN or kn-IN); the key stays on the server. If Sarvam fails (no credit, bad key, busy, slow, no signal), the screen says why, asks her to say it again and the phone's own recogniser listens for the next 2 minutes; pressing the switch tries Sarvam again. Without a key, Sarvam is greyed out and the phone's recogniser is used. The Sarvam path is written from Sarvam's published API and tested against a stand-in (`npm run goal:sarvam`, see `SARVAM-GOAL.md`), **not yet against the live API**.
+- **If you set a Sarvam key,** change the port line in `docker-compose.yml` to `"127.0.0.1:3000:3000"`. The transcribe endpoint has no login; it only checks the page's origin and limits requests to 20 a minute, which does not stop a script on your network from using your key.
 - **Fonts** load from Google Fonts without blocking the page; offline, system fonts are used.
 - **Safety.** The app asks again instead of guessing when a number is missing, unclear or given twice; questions impossible values; is built to stop another patient's details entering an open record; saves only after a plain "haan"; and reads numbers back first. Name and number recognition is rule-based and can still be wrong, so the read-back matters. Flags: pregnancy BP ≥140 or ≥90; Hb < 7 g/dL; newborn weight < 2.5 kg; BP ≥140 or ≥90 in a mother who has delivered; and a fixed list of spoken danger symptoms (bleeding, fits, fever, not feeding and others in `public/symptoms.js`, sources in `docs/sources.md`). "No bleeding" is understood as no. They support the worker's judgement and are not a diagnosis. Check thresholds against current MoHFW guidance before any real use.
 
@@ -78,9 +78,31 @@ npm run fresh-check    # clean copy → docker compose up → check the page (ne
 
 The same evals run in the browser at http://localhost:3000/test.html. `capture.html` records raw recogniser transcripts as test data.
 
+## Accounts and sync
+
+When the server is running, an ASHA can log in and see the same register on every phone, and her ANM gets a page showing her ASHAs' visits and the danger signs still waiting for a referral. Without a server (the GitHub Pages demo) the app works exactly as before, on one phone.
+
+```bash
+npm run demo-accounts   # one demo ANM and two demo ASHAs (passwords in scripts/demo-accounts.js)
+npm start
+```
+
+- **ASHA:** on the register, press **लॉग इन / Log in** at the top right. Visits are saved on the phone first and sent in the background. With no signal they wait, and the header shows how many are waiting.
+- **ANM:** open http://localhost:3000/supervisor.html. Sign up there, add your ASHAs, and give each one her username and password. The page is read-only and shows only your own ASHAs.
+- **Data:** one SQLite file in `data/` (`/data` in Docker, kept in a volume). Passwords are hashed with scrypt; sessions are HttpOnly, SameSite=Strict cookies that last 30 days.
+- **Conflicts:** the newer copy of a record wins. A referral, once marked, stays marked.
+
+The goal and its 17 evals are in [GOAL.md](GOAL.md):
+
+```bash
+npm run goal        # one pass: a pass/fail line per eval, exits 0 only when all pass
+npm run goal:loop   # re-runs on every file change until all evals pass
+```
+
 ## Known limits
 
-- A prototype with sample data in the browser's local storage; no accounts, sync or connection to government systems.
+- A prototype with sample data; no connection to government systems. With accounts on, visit records leave the phone for this server: real use needs consent, HTTPS (set `COOKIE_SECURE=1` behind it) and proper hosting.
+- A new account starts with the same made-up sample patients, so the demo has people to talk about.
 - Rule-based parsing covers the visit phrasings above and close variants, not free conversation.
 - Browser speech recognition is weaker with noise and strong dialects.
 - Kannada is a first version: the words and screens are being checked by a native speaker, and Chrome's Kannada recognition has not yet been tried in the field.

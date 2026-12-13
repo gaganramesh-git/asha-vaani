@@ -23,9 +23,42 @@
         <button type="button" data-lang="en" lang="en" aria-pressed="false">English</button>
         <button type="button" data-lang="kn" lang="kn" aria-pressed="false">ಕನ್ನಡ</button>
       </div>
-      <span id="provider" class="chip" lang="en">Checking speech…</span>
+      <div id="stt" class="stt" role="group" aria-label="आवाज़ पहचान" data-en-label="Speech recognition" data-kn-label="ಧ್ವನಿ ಗುರುತಿಸುವಿಕೆ">
+        <button type="button" id="stt-sarvam" lang="en" aria-pressed="false">Sarvam</button>
+        <button type="button" id="stt-browser" aria-pressed="false" data-en="Phone" data-kn="ಫೋನ್">फ़ोन</button>
+      </div>
+      <span id="stt-status" class="chip" role="status"></span>
+      <div id="account-box" class="account" hidden>
+        <button id="account" type="button" aria-haspopup="dialog"><span id="account-label">लॉग इन</span></button>
+        <span id="sync-status" class="chip" role="status"></span>
+      </div>
     </div>
   </header>
+
+  <dialog id="login-dialog" class="login" aria-labelledby="login-title">
+    <h2 id="login-title" data-en="Account and sync" data-kn="ಖಾತೆ ಮತ್ತು ಸಿಂಕ್">खाता और सिंक</h2>
+    <div id="signed-in" hidden>
+      <p id="account-name" class="who"></p>
+      <p id="sync-detail" class="muted"></p>
+      <p class="muted" data-en="Your visits are saved on this phone first, then sent to the server when there is signal. Log in on another phone to see the same register." data-kn="ನಿಮ್ಮ ಭೇಟಿಗಳು ಮೊದಲು ಈ ಫೋನ್‌ನಲ್ಲಿ ಉಳಿಯುತ್ತವೆ, ಸಿಗ್ನಲ್ ಇದ್ದಾಗ ಸರ್ವರ್‌ಗೆ ಹೋಗುತ್ತವೆ. ಅದೇ ರಿಜಿಸ್ಟರ್ ನೋಡಲು ಇನ್ನೊಂದು ಫೋನ್‌ನಲ್ಲಿ ಲಾಗ್ ಇನ್ ಮಾಡಿ.">विज़िट पहले इस फ़ोन पर सेव होती हैं, नेटवर्क मिलने पर सर्वर पर जाती हैं। दूसरे फ़ोन पर लॉग इन करके वही रजिस्टर देखें।</p>
+      <div class="login-actions">
+        <button id="sync-now" type="button" data-en="Sync now" data-kn="ಈಗ ಸಿಂಕ್ ಮಾಡಿ">अभी सिंक करें</button>
+        <button id="logout" type="button" data-en="Log out" data-kn="ಲಾಗ್ ಔಟ್">लॉग आउट</button>
+      </div>
+    </div>
+    <form id="login-form">
+      <div id="signed-out">
+        <label for="login-username" data-en="Username" data-kn="ಬಳಕೆದಾರ ಹೆಸರು">यूज़रनेम</label>
+        <input id="login-username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+        <label for="login-password" data-en="Password" data-kn="ಪಾಸ್‌ವರ್ಡ್">पासवर्ड</label>
+        <input id="login-password" name="password" type="password" autocomplete="current-password" required>
+        <p id="login-error" class="error" role="alert"></p>
+        <button type="submit" class="primary" data-en="Log in" data-kn="ಲಾಗ್ ಇನ್">लॉग इन</button>
+        <p class="muted"><span data-en="Your ANM creates your account." data-kn="ನಿಮ್ಮ ಖಾತೆಯನ್ನು ನಿಮ್ಮ ANM ರಚಿಸುತ್ತಾರೆ.">आपका खाता आपकी ANM बनाती हैं।</span> <a href="supervisor.html" data-en="ANM / supervisor page" data-kn="ANM / ಮೇಲ್ವಿಚಾರಕರ ಪುಟ">ANM / सुपरवाइज़र पेज</a></p>
+      </div>
+    </form>
+    <button id="login-close" type="button" class="close" data-en="Close" data-kn="ಮುಚ್ಚಿ">बंद करें</button>
+  </dialog>
 
   <p id="browser-note" class="note" role="status" lang="en" hidden></p>
 

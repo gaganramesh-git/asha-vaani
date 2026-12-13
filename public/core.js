@@ -4,6 +4,7 @@ import { extract, hasHealthInfo, hasCareData, isYes, isNo, isCancel, isSkip, que
 import { plausible } from './rules.js';
 import { dangerFlags, WARNINGS, MOTHERS_OWN, symptomWords } from './symptoms.js';
 import { SEED_PATIENTS } from './seed.js';
+import { newId } from './ids.js';
 
 const MIN_CONFIDENCE = 0.6;
 const NUMERIC = ['bp_systolic', 'bp_diastolic', 'hb', 'weight_kg', 'months_pregnant'];
@@ -301,7 +302,7 @@ function save(state) {
   const patient = patientOf(state);
   const flags = dangerFlags(state.draft, patient);
   const { bp_mentioned, unclear, date_unclear, ...fields } = state.draft;
-  state.visits.push({ ...fields, flags, referred: false, date: state.today });
+  state.visits.push({ id: newId('v_'), ...fields, flags, referred: false, date: state.today });
   const count = state.visits.filter(v => v.date.slice(0, 7) === state.today.slice(0, 7)).length;
   const saved = state.draft;
   Object.assign(state, { mode: 'idle', draft: null, pending: null, confirmed: [], candidates: [], newName: null, newWard: null, heard: null, asked: [], forBaby: false, mother: null, rejected: false });
@@ -441,7 +442,8 @@ function askNewPatient(state) {
 }
 
 function addPatient(state, kind) {
-  const patient = { id: `p${state.patients.length + 1}`, name: state.newName, ward: state.newWard, kind };
+  // A random id: another phone may add a patient at the same time.
+  const patient = { id: newId('p_'), name: state.newName, ward: state.newWard, kind };
   state.patients.push(patient);
   return setPatient(state, patient);
 }
@@ -561,7 +563,7 @@ const MODES = {
       return reply(state, 'Patient ka naam dobara boliye.');
     }
     if (!isYes(s)) return reply(state, withWarning(state, `${mother.name} ka baby naya patient hai, ward ${toHindiWords(mother.ward)}. Naya bana doon?`));
-    const baby = { id: `p${state.patients.length + 1}`, name: mother.name, ward: mother.ward, kind: 'newborn', motherId: mother.id };
+    const baby = { id: newId('p_'), name: mother.name, ward: mother.ward, kind: 'newborn', motherId: mother.id };
     state.patients.push(baby);
     return setPatient(state, baby);
   },
@@ -574,7 +576,7 @@ const MODES = {
       return reply(state, 'Patient ka naam dobara boliye.');
     }
     if (!isYes(s)) return reply(state, withWarning(state, `${baby.name} ki apni visit hai, bachche ki nahi. ${baby.name}, ward ${toHindiWords(baby.ward)}, ko naya patient banaun?`));
-    const mother = { id: `p${state.patients.length + 1}`, name: baby.name, ward: baby.ward, kind: 'mother' };
+    const mother = { id: newId('p_'), name: baby.name, ward: baby.ward, kind: 'mother' };
     state.patients.push(mother);
     baby.motherId = mother.id;
     return setPatient(state, mother);

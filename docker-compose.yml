@@ -5,4 +5,10 @@ services:
       - "3000:3000"
     environment:
       # Optional. The app starts and works without it.
-      WISPR_API_KEY: ${WISPR_API_KEY:-}
+      SARVAM_API_KEY: ${SARVAM_API_KEY:-}
+      SARVAM_MODEL: ${SARVAM_MODEL:-}
+    volumes:
+      # Accounts and synced visits live here and survive restarts.
+      - asha-data:/data
+volumes:
+  asha-data:

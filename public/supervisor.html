@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1d2b45">
+  <title>ASHA Vaani: ANM page</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b6e4f'/%3E%3Crect x='12' y='6' width='8' height='14' rx='4' fill='white'/%3E%3Cpath d='M8 15a8 8 0 0 0 16 0M16 23v4' stroke='white' stroke-width='2.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind:wght@400;600;700&family=Martel:wght@400;700;800&display=swap" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="app anm">
+  <header>
+    <div class="label">
+      <h1>ASHA Vaani</h1>
+      <p>ANM page · <span lang="hi">एएनएम पेज</span></p>
+    </div>
+    <div class="tools">
+      <a class="chip" href="./">← ASHA register</a>
+      <button id="anm-logout" type="button" hidden>Log out</button>
+    </div>
+  </header>
+
+  <main>
+    <p id="no-server" class="note" hidden>This page needs the ASHA Vaani server. Run <code>docker compose up</code> or <code>npm start</code>, then open it from there.</p>
+
+    <section id="signed-out" class="page" hidden>
+      <div class="cards">
+        <form id="anm-login">
+          <h2>Log in</h2>
+          <label for="login-username">Username</label>
+          <input id="login-username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+          <label for="login-password">Password</label>
+          <input id="login-password" type="password" autocomplete="current-password" required>
+          <p id="login-error" class="error" role="alert"></p>
+          <button type="submit" class="primary">Log in</button>
+        </form>
+        <form id="anm-signup">
+          <h2>New ANM? Create your account</h2>
+          <label for="signup-name">Your name</label>
+          <input id="signup-name" autocomplete="name" required maxlength="80">
+          <label for="signup-username">Username</label>
+          <input id="signup-username" autocomplete="username" autocapitalize="none" spellcheck="false" required pattern="[A-Za-z0-9][A-Za-z0-9._\-]{2,31}" title="3 to 32 letters, numbers, dot, dash or underscore">
+          <label for="signup-password">Password (at least 8 characters)</label>
+          <input id="signup-password" type="password" autocomplete="new-password" required minlength="8">
+          <p id="signup-error" class="error" role="alert"></p>
+          <button type="submit">Create ANM account</button>
+        </form>
+      </div>
+    </section>
+
+    <div id="signed-in" hidden>
+      <section class="page">
+        <div class="row">
+          <h2 id="anm-name">ANM</h2>
+          <p class="muted" id="refreshed" role="status"></p>
+        </div>
+        <p class="muted">You see only the ASHAs you added. Records arrive when each ASHA's phone has signal. This page cannot change a record.</p>
+      </section>
+
+      <section class="page" aria-labelledby="flags-title">
+        <h2 id="flags-title">Danger signs waiting for referral</h2>
+        <div id="flags"></div>
+      </section>
+
+      <section class="page" aria-labelledby="ashas-title">
+        <h2 id="ashas-title">Your ASHAs</h2>
+        <div id="ashas" class="cards"></div>
+      </section>
+
+      <section class="page">
+        <form id="add-asha">
+          <h2>Add an ASHA</h2>
+          <label for="asha-name">Her name</label>
+          <input id="asha-name" required maxlength="80">
+          <label for="asha-username">Username she will log in with</label>
+          <input id="asha-username" autocapitalize="none" spellcheck="false" required pattern="[A-Za-z0-9][A-Za-z0-9._\-]{2,31}" title="3 to 32 letters, numbers, dot, dash or underscore">
+          <label for="asha-password">Password for her (at least 8 characters)</label>
+          <input id="asha-password" type="password" autocomplete="new-password" required minlength="8">
+          <p id="asha-error" class="error" role="alert"></p>
+          <p id="asha-made" class="ok" role="status"></p>
+          <button type="submit">Add ASHA</button>
+        </form>
+      </section>
+    </div>
+  </main>
+  <footer>
+    <p>Sample patients are made up. Danger flags use fixed thresholds in code and support, never replace, clinical judgement.</p>
+  </footer>
+  <script type="module" src="supervisor.js"></script>
+</body>
+</html>
