@@ -205,8 +205,8 @@ try {
   const first = await a.evaluate(`${HELPERS} const r = []; for (const l of ['hi', 'en', 'kn']) { if (document.querySelector('[data-lang="' + l + '"]')) { await lang(l); r.push(!$('howto').hidden && !overflow()); } } return r;`);
   check('G7 How to use opens first, also for someone who has used the register, and fits in every language', howto && first.length === 3 && first.every(Boolean), JSON.stringify(first));
 
-  const apk = await a.evaluate(`${HELPERS} const r = []; for (const l of ['hi', 'en', 'kn']) { await lang(l); const b = $('get-app').getBoundingClientRect(); r.push($('get-app').innerText.trim().length > 8 && b.height >= 44 && b.right <= innerWidth); } return [$('get-app').href.endsWith('/releases/latest/download/ASHA-Vaani.apk'), ...r];`);
-  check('G7 How to use offers the Android app in every language', apk.length === 4 && apk.every(Boolean), JSON.stringify(apk));
+  const apk = await a.evaluate(`${HELPERS} const r = []; for (const l of ['hi', 'en', 'kn']) { await lang(l); scrollTo(0, 0); const x = document.querySelector('#get-app a'), b = x.getBoundingClientRect(); r.push(x.innerText.trim().length > 8 && b.bottom < innerHeight && x.closest('#howto') && getComputedStyle(x).borderTopWidth === '0px' && b.height >= 44 && b.right <= innerWidth); } return [document.querySelector('#get-app a').href.endsWith('/releases/latest/download/ASHA-Vaani.apk'), ...r];`);
+  check('G7 the Android app is a plain link on the first screen, in every language', apk.length === 4 && apk.every(Boolean), JSON.stringify(apk));
 
   // Every page label has a Kannada line, and How to use points at the finale features in every language.
   const copy = await a.evaluate(`${HELPERS} const missing = [...document.querySelectorAll('[data-en]')].filter(n => !n.dataset.kn).map(n => n.dataset.en);
@@ -296,7 +296,7 @@ try {
     await lang('hi'); await on(); $('mic').click(); await w(500); await hear('शुरू करो'); await w(100); const hiStart = lit(); await lang('kn'); await on(); $('mic').click(); await w(500); await hear('ಶುರು ಮಾಡಿ'); await w(100); out['"शुरू" and "ಶುರು" work too'] = hiStart && lit(); await lang('en');
     await on(); $('mic').click(); await w(500); Date.now = () => real() + 700000; ears.on?.end('no-speech'); await w(600); out['fully off after ten minutes of waiting'] = !ears.on && !lit(); Date.now = real;
     await on(); $('mic').click(); await w(500); $('mic').click(); await w(100); out['a press while it waits turns it on'] = lit() && Boolean(ears.on);
-    document.querySelector('[data-tab="howto"]').click(); await w(500); out['off on the How to use tab'] = !ears.on;
+    document.querySelector('[data-tab="howto"]').click(); await w(500); out['never on at the How to use tab'] = !lit();
     await on(); ears.on?.end('no-speech'); await w(60); out['shown as on between turns'] = lit(); await w(500); out['still on after a long silence'] = Boolean(ears.on);
     ears.on?.end('network'); await w(1200); out['still on after a short network error'] = Boolean(ears.on);
     ears.on?.end('aborted'); await w(1500); out['still on after the phone cuts it'] = Boolean(ears.on);
@@ -319,6 +319,10 @@ try {
     for (const answer of ['prompt', 'granted']) { navigator.permissions.query = async () => ({ state: answer }); document.querySelector('[data-tab="howto"]').click(); await w(100); document.querySelector('[data-tab="register"]').click(); await w(500);
       out[answer === 'granted' ? 'mic already allowed: "start" works before any press' : 'mic not allowed yet: never turns on by itself'] = answer === 'granted' ? Boolean(ears.on) && !lit() : !ears.on; }
     slow = false; await hear('start'); await w(100); out['and that "start" turns it on'] = lit();
+    document.querySelector('[data-tab="howto"]').click(); await w(500); out['How to use only waits for "start"'] = Boolean(ears.on) && !lit();
+    await hear('start the meeting please'); await w(500); out['other talk leaves How to use open'] = !$('howto').hidden && !lit();
+    await hear('start'); await w(100); out['"start" on How to use opens the register with the mic on'] = $('howto').hidden && lit() && Boolean(ears.on);
+    await hear('show me the visits done'); out['visits done is answered by voice'] = /^Visits done: \\d/.test($('ask').innerText) && $('record').open;
     return out;`);
   for (const [name, ok] of Object.entries(mic)) check(`G7 mic: ${name}`, ok);
 

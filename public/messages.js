@@ -100,6 +100,7 @@ function screenLine(reply, state, { patient = null, saved = false, monthCount = 
   const report = reportLine(text, 'hi');
   if (report) return report;
   if (text.startsWith('Zyada khatra: ')) return riskList(text, 'hi');
+  if (/^(Aaj ho|Ho) chuki visit \d/.test(text)) return doneList(text, 'hi');
   if (/^(Refer baaki|ANM ka dekhna baaki)/.test(text)) return referralList(text, 'hi');
   const lateHi = text.match(/^Baaki visit: (.*)\.$/);
   if (lateHi) return `बाकी विज़िट: ${lateList(lateHi[1], 'hi')}`;
@@ -190,6 +191,17 @@ function riskList(text, lang) {
   return `${{ hi: 'ज़्यादा खतरा', en: 'High risk', kn: 'ಹೆಚ್ಚು ಅಪಾಯ' }[lang]}: ${items.join('; ')}`;
 }
 
+// "Ho chuki visit 7: Pooja Yadav, ward 1; ..." in the screen's language.
+function doneList(text, lang) {
+  const [, today, count, names] = text.match(/^(Aaj ho|Ho) chuki visit (\d+)(?:: (.*))?\.$/);
+  const title = { hi: ['हो चुकी विज़िट', 'आज हो चुकी विज़िट'], en: ['Visits done', 'Visits done today'], kn: ['ಮುಗಿದ ಭೇಟಿಗಳು', 'ಇಂದು ಮುಗಿದ ಭೇಟಿಗಳು'] }[lang][today === 'Aaj ho' ? 1 : 0];
+  const list = names?.split('; ').map(item => {
+    const [name, ward] = item.split(', ');
+    return `${shownName(name, lang)} (${{ hi: 'वार्ड', en: 'ward', kn: 'ವಾರ್ಡ್' }[lang]} ${ward.replace('ward ', '')})`;
+  }).join('; ');
+  return `${title}: ${count}${lang === 'hi' ? '।' : '.'}${list ? ` ${list}` : ''}`;
+}
+
 // "Refer baaki: Pooja Yadav, ward 1. ANM ka dekhna baaki: Rekha Kumari ka baby, ward 2." in the screen's language.
 function referralList(text, lang) {
   const part = re => text.match(re)?.[1]?.split('; ').map(item => {
@@ -275,6 +287,7 @@ function englishText(reply, state, { patient, saved, monthCount, suggest, change
   const report = reportLine(text, 'en');
   if (report) return report;
   if (text.startsWith('Zyada khatra: ')) return riskList(text, 'en');
+  if (/^(Aaj ho|Ho) chuki visit \d/.test(text)) return doneList(text, 'en');
   if (/^(Refer baaki|ANM ka dekhna baaki)/.test(text)) return referralList(text, 'en');
   const lateEn = text.match(/^Baaki visit: (.*)\.$/);
   if (lateEn) return `Overdue visits: ${lateList(lateEn[1], 'en')}`;
@@ -385,6 +398,7 @@ function kannadaText(reply, state, { patient, saved, monthCount, suggest, change
   const report = reportLine(text, 'kn');
   if (report) return report;
   if (text.startsWith('Zyada khatra: ')) return riskList(text, 'kn');
+  if (/^(Aaj ho|Ho) chuki visit \d/.test(text)) return doneList(text, 'kn');
   if (/^(Refer baaki|ANM ka dekhna baaki)/.test(text)) return referralList(text, 'kn');
   const late = text.match(/^Baaki visit: (.*)\.$/);
   if (late) return `ಬಾಕಿ ಭೇಟಿಗಳು: ${lateList(late[1], 'kn')}`;

@@ -277,13 +277,23 @@ const NOT_YET = /\b(?:not|nahi|nai|never|who|whom|should|needs?|must|will|shall|
 
 // Words that make a sentence a question about the list, not a visit.
 const ASKING = /\b(who|whom|where|what|which|kaun|kis|kisko|kiske|kiska|kahan|list|schedule|plan|homes?|houses?|visits)\b/;
+// "tell me the high risk patients", "hai risk vale marij dikhao", "apayada rogigala patti"; or just "high risk".
+const RISK = /\b(?:high ?risk|hai risk|at risk|risky|danger|khata?r[ae]|apaya\w*)\b/;
+const ASKS_LIST = /\b(?:who|whom|which|what|lists?|show|give|tell|get|see|patients|women|people|how many|kaun|kis|kisko|kiske|kiska|kitne|dikha\w*|bata\w*|suchi|soochi|marij\w*|mareej\w*|yar\w*|patti|torisi\w*|kodi|heli|rogi\w*)\b/;
+const ONLY_RISK = /^(?:the )?(?:high ?risk|hai risk)(?: list)?$/;
+// Visits already made: "list of visits done", "ho chuki visit dikhao", "mugida bhetigala patti". Not "visit not done", and not a count for the month.
+const DONE = /\b(?:done|dan|completed?|finished|saved|past|previous|ho chuki|ho gayi|puri hui|pichhli|pichli|mugida|ada)\b/;
+const VISITED = s => !/\b(?:not|nahi|nai|baaki|baki|due|left|pending|next|tomorrow|kal|this month|is mahine|report)\b/.test(s) && (!/\bhow many\b/.test(s) || /\b(?:today|aaj)\b/.test(s)) &&
+  (/\b(?:who|whom|which)\b.*\b(?:(?:did|have) i (?:visit(?:ed)?|see|seen)|i (?:have )?visited)\b/.test(s) ||
+    (/\b(?:visits?|bheti\w*)\b/.test(s) && DONE.test(s) && (ASKS_LIST.test(s) || /^(?:my |the |all )?(?:visits? (?:done|dan|completed)|(?:completed|past|previous) visits|ho chuki visit|puri hui visit|(?:mugida|ada) (?:bheti\w*|visits?))(?: today| aaj)?$/.test(s))));
 export const questionType = s => {
   // "help", "what can I say", "aap kya kar sakte ho".
   if (/^(?:please )?(?:help|madad|sahayata)(?: (?:me|please|karo|chahiye|beku|madi|kar 2|kijiye))*$/.test(s) ||
     /^(?:what|how) (?:can|should|do) (?:i|you) (?:do|say|ask|speak|use)\b(?: (?:it|this|here))?$/.test(s) || /^(?:aap |main |mujhe |yahan )?kya(?: kya)? (?:kar sakt[ei]|bol sakt[ei]|bolna|bolun|boloon|bolu|poochh? sakt[ei])(?: (?:ho|hai|hain|hoon|hun))?$/.test(s) || /^what (?:say|to say)$/.test(s)) return 'help';
   // "nanna monthly report ready maadu", "meri report dikhao"; a lab or blood report is something else.
   if (/\b(report|riport|repot|varadi|claim|klaim|klem)\b/.test(s) && !/\b(lab|blood|test|khoon|rakta|scan)\b/.test(s)) return 'report';
-  if (/\b(high ?risk|khatra|khatre|danger|apaya)\b/.test(s) && /\b(who|whom|which|list|show|kaun|kis|kisko|kiske|kiska|kitne|how many)\b/.test(s)) return 'highrisk';
+  if ((RISK.test(s) && ASKS_LIST.test(s)) || ONLY_RISK.test(s)) return 'highrisk';
+  if (VISITED(s)) return 'done';
   if (/\b(referrals?|refer)\b/.test(s) && /\b(baaki|baki|pending|kitne|kitna|how many|who|whom|which|kaun|kiska|kiske|list|left|needs?)\b/.test(s)) return 'referrals';
   if (/\b(baaki|baki|overdue|missed|miss|chhoot|chhut|reh gay[aie]|rah gay[aie])\b/.test(s) && /\b(kaun|kiske|kis|kiska|who|whom|which|visits?|ghar|homes?)\b/.test(s)) return 'overdue';
   if (/\b(today|aaj)\b/.test(s) && ASKING.test(s)) return 'today';
@@ -291,7 +301,7 @@ export const questionType = s => {
   if (/\btomorrow\b/.test(s) && (ASKING.test(s) || /\bfollow ?ups\b/.test(s))) return 'followups';
   if (/\bkal\b/.test(s) && /\b(kis|kisko|kiske|kiska|kaun|kahan|list)\b/.test(s)) return 'followups';
   if (/\bwho\b.*\b(visit|see)\b|\btomorrow s? ?visits?\b|\bvisits? tomorrow\b/.test(s) || /\bkiske (paas|yahan|ghar)\b/.test(s) || /\bkal\b.*\b(kiske|kis|kaun)\b/.test(s)) return 'followups';
-  if (/\b(kitna kaam|kitne visit|kitni visit|kitna visit|how many visits|total visits)\b/.test(s) || (/\bthis month\b/.test(s) && /\b(visits|count|work|total|how)\b/.test(s))) return 'month';
+  if (/\b(kitna kaam|kitne visit|kitni visit|kitani visit|kitna visit|how many visits|total visits)\b/.test(s) || (/\bthis month\b/.test(s) && /\b(visits|count|work|total|how)\b/.test(s))) return 'month';
   if (REFERRED.test(s) && !NOT_YET.test(s)) return 'referred';
   // Any other mention ("referrals", "need to refer Pooja") is answered with who is still to be referred. Nothing is marked.
   if (/\brefer(?:red|rals?)?\b/.test(s)) return 'referrals';
