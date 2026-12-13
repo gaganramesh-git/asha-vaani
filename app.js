@@ -447,6 +447,7 @@ function process(text, { confidence, typed = false, label = () => heard(text) } 
   document.body.classList.toggle('asked-followups', /^(Kal aapko|Kal koi|Baaki visit|Is mahine ki report)/.test(result.say.text));
   render(result.show);
   if (!stored) showSaveWarning(result.show.saved);
+  if (result.show.done) $('record').open = true;
   if (result.show.report) {
     $('claim').open = true;
     $('claim').scrollIntoView({ block: 'center' });
@@ -478,7 +479,7 @@ function setListening(on) {
 
 // A press, or the word "start", turns the mic on (handsFree) until that visit or question is finished. Then it only waits for
 // "start" (waiting): anything else said near the phone is dropped. Waiting also follows a press with nothing said and QUIET_MS with
-// nothing understood. It goes fully off on a blocked mic, after WAIT_MS of waiting, on the "How to use" tab, and while the page is hidden.
+// nothing understood. It goes fully off on a blocked mic, after WAIT_MS of waiting, and while the page is hidden.
 const QUIET_MS = 120000, WAIT_MS = 600000, TRIES = 5;
 let handsFree = false, waiting = false, understoodAt = 0, failures = 0, turn = 0, gap = null, awake = null;
 
@@ -516,7 +517,7 @@ const forTheApp = text => { const r = handle(state, text, { today: localToday(),
 // "Start" can work before the first press only where she has already allowed the mic: the page never asks by itself.
 async function offerStart() {
   const allowed = await navigator.permissions?.query({ name: 'microphone' }).catch(() => null);
-  if (allowed?.state === 'granted' && voice && !wispr && !handsFree && !waiting && !listener && $('howto').hidden) standBy();
+  if (allowed?.state === 'granted' && voice && !wispr && !handsFree && !waiting && !listener) standBy();
 }
 function listenSoon(ms = 0) {
   if (!(handsFree || waiting) || listener || document.hidden) return;
@@ -546,6 +547,7 @@ function startListening() {
     onPartial: text => { if (listener !== mine) return; failures = 0; $('partial').textContent = heard(text); },
     onResult: (text, confidence) => { failures = 0; $('partial').textContent = '';
       const after = startPhrase(text);
+      if (!$('howto').hidden && (after === '' || (after !== null && forTheApp(after)))) showRegister();
       if (after === '') return turnOn();
       if (!waiting) return process(text, { confidence });
       if (!forTheApp(after)) return listenSoon(300);
@@ -681,13 +683,14 @@ function applyLanguage() {
 // Two tabs. The page opens on "How to use"; only a visit left half done opens the register straight away.
 function showTab(name) {
   const howto = name === 'howto';
-  if (howto) { micOff(); stopSpeaking(); }
+  if (howto) { micOff(); stopSpeaking(); } // then it only waits for "start", as everywhere
   $('howto').hidden = !howto;
   document.querySelector('.book').hidden = $('demo').hidden = howto;
   document.querySelectorAll('[data-tab]').forEach(b => (b.dataset.tab === name ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
   window.scrollTo(0, 0);
-  if (!howto) offerStart();
+  offerStart();
 }
+const showRegister = () => showTab('register');
 document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
 $('start').addEventListener('click', () => { showTab('register'); $('mic').focus(); });
 

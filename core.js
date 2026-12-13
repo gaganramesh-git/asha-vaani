@@ -487,6 +487,12 @@ function answerQuestion(state, type, s) {
     const list = highRisk(state).map(h => `${label(h.patient)}, ward ${h.patient.ward}, ${readingText(h.visit)}, ${words[h.status]}`);
     return reply(state, list.length ? `Zyada khatra: ${list.join('; ')}.` : 'Kisi patient mein khatra nahi dikha.');
   }
+  if (type === 'done') { // the five latest are said; the screen has them all
+    const today = /\b(today|aaj)\b/.test(s);
+    const made = state.visits.filter(v => (!today || v.date === state.today) && state.patients.some(p => p.id === v.patient_id));
+    const who = made.slice(-5).reverse().map(v => { const p = state.patients.find(x => x.id === v.patient_id); return `${label(p)}, ward ${p.ward}`; });
+    return reply(state, `${today ? 'Aaj ho chuki' : 'Ho chuki'} visit ${made.length}${who.length ? `: ${who.join('; ')}` : ''}.`, { done: true });
+  }
   if (type === 'referrals') {
     const latest = [...state.visits].reverse().filter(v => onList(v) && state.patients.some(p => p.id === v.patient_id));
     const who = v => { const p = state.patients.find(x => x.id === v.patient_id); return `${label(p)}, ward ${p.ward}`; };
@@ -999,7 +1005,7 @@ export function handle(previous, utterance, ctx = {}) {
   if (asked === 'referred') delete fields.visit_type; // "referred Rekha's baby" is not a visit
   const named = matchPatients(s, state.patients);
   // "Sunita ke ghar gayi, baaki visit kal" is about a visit to Sunita, not the overdue list.
-  const question = hasCareData(fields) || (['overdue', 'report'].includes(asked) && named.exact && named.found.length) ? null : asked;
+  const question = hasCareData(fields) || (['overdue', 'report', 'highrisk', 'done'].includes(asked) && named.exact && named.found.length) ? null : asked;
   if (question) {
     // Answer, then carry on with the open visit exactly where it was.
     const resume = state.mode !== 'idle' ? state.prompt : null;
