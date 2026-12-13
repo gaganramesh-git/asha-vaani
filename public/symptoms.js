@@ -107,5 +107,5 @@ const BP_POSTNATAL = 'Dhyan dijiye: delivery ke baad BP zyada hai. Aaj hi ANM ko
 // Symptoms say "now", not "today": bleeding or fits should not wait.
 export const WARNINGS = { ...NUMBER_WARNINGS, bp_postnatal: BP_POSTNATAL, ...warn(x => `Dhyan dijiye: ${x.roman}. Abhi ANM ko refer karein.`) };
 export const WARNINGS_EN = { bp_postnatal: 'Warning: blood pressure is high after delivery. Refer to the ANM today.', ...warn(x => `Warning: ${x.en}. Refer to the ANM now.`) };
-export const WARNINGS_KN = { bp_postnatal: 'ಎಚ್ಚರಿಕೆ: ಹೆರಿಗೆಯ ನಂತರ ಬಿಪಿ ಹೆಚ್ಚಾಗಿದೆ. ಇಂದೇ ANM ಬಳಿ ಕಳುಹಿಸಿ.', ...warn(x => `ಎಚ್ಚರಿಕೆ: ${x.kn}. ಈಗಲೇ ANM ಬಳಿ ಕಳುಹಿಸಿ.`) };
+export const WARNINGS_KN = { bp_postnatal: 'ಎಚ್ಚರಿಕೆ: ಹೆರಿಗೆಯ ನಂತರ ಬಿಪಿ ಹೆಚ್ಚಾಗಿದೆ. ಇಂದೇ ಎಎನ್‌ಎಂ ಬಳಿ ಕಳುಹಿಸಿ.', ...warn(x => `ಎಚ್ಚರಿಕೆ: ${x.kn}. ಈಗಲೇ ಎಎನ್‌ಎಂ ಬಳಿ ಕಳುಹಿಸಿ.`) };
 export const isUrgent = flag => Boolean(SYMPTOMS[flag]);

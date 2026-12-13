@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 
 const src = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
 // T(hindi, english, kannada) calls that pass only two: allowed only where the text is the same in every language (names) or already translated.
-const ALLOWED = [/^T\(hi\(spokenText\), spokenText\)$/, /^T\(\.\.\.CLAIM_LABELS\[key\]\)$/, /^T\(hi\(p\.name\), p\.name\)$/];
+const ALLOWED = [/^T\(\.\.\.(CLAIM_LABELS\[key\]|BROWSER_NOTES\[note\])\)$/];
 function twoLanguageCalls() {
   const found = [];
   for (let i = src.indexOf('T('); i !== -1; i = src.indexOf('T(', i + 2)) {

@@ -1,19 +1,21 @@
 // Speech in and out. Two interchangeable recognisers: Wispr Flow (when the server has a key) or the browser's.
 // Both report through the same callbacks: onPartial(text), onEnd(), onResult(text, confidence), onError(code).
-import { toSpeech } from './devanagari.js';
+import { toSpeech } from './script.js';
 
 const Recognition = globalThis.SpeechRecognition || globalThis.webkitSpeechRecognition;
 
+// The note is a key; app.js has the words in each language.
 export function support() {
   const ua = navigator.userAgent;
   const isChrome = /Chrome\//.test(ua) && !/Edg\/|OPR\//.test(ua);
-  if (!globalThis.isSecureContext) return { voice: false, note: 'The mic needs http://localhost or https. Type in the box below instead.' };
-  if (!Recognition) return { voice: false, note: 'This browser has no speech recognition. Use Chrome for voice, or type in the box below.' };
-  if (!isChrome) return { voice: true, note: 'Voice works best in Chrome. If the mic does not respond, type in the box below.' };
+  if (!globalThis.isSecureContext) return { voice: false, note: 'insecure' };
+  if (!Recognition) return { voice: false, note: 'unsupported' };
+  if (!isChrome) return { voice: true, note: 'other' };
   return { voice: true, note: '' };
 }
 
 const SILENCE_MS = 3000;    // a turn ends after this long without new words
+const HANG_MS = 6000;       // a browser that has not ended by then will not
 const FIRST_WORD_MS = 10000; // how long to wait for her to begin
 
 // Chrome ends a turn at any short pause, so we keep it listening and decide the end ourselves:
@@ -21,7 +23,9 @@ const FIRST_WORD_MS = 10000; // how long to wait for her to begin
 function browserListener(cb, lang) {
   const rec = new Recognition();
   let timer, text = '', confidence, aborted = false, ended = false, error = null;
-  const stopAfter = ms => { clearTimeout(timer); timer = setTimeout(() => rec.stop(), ms); };
+  // If the browser never says it has stopped, end the turn anyway, or the mic would look on but hear nothing.
+  const stop = () => { clearTimeout(timer); timer = setTimeout(() => rec.onend(), HANG_MS); rec.stop(); };
+  const stopAfter = ms => { clearTimeout(timer); timer = setTimeout(stop, ms); };
   rec.lang = { en: 'en-IN', kn: 'kn-IN' }[lang] ?? 'hi-IN';
   rec.continuous = true;
   rec.interimResults = true;
@@ -47,7 +51,7 @@ function browserListener(cb, lang) {
   };
   rec.start();
   stopAfter(FIRST_WORD_MS);
-  return { stop: () => rec.stop(), abort: () => { aborted = true; rec.abort(); } };
+  return { stop, abort: () => { aborted = true; rec.abort(); } };
 }
 
 // Wispr needs 16 kHz mono WAV, so the recording is resampled and wrapped in a WAV header here.
@@ -87,7 +91,7 @@ function wisprListener(cb, names) {
       stream.getTracks().forEach(t => t.stop());
       if (aborted) return cb.onEnd();
       try {
-        cb.onPartial('Wispr Flow is transcribing…');
+        cb.onPartial('…');
         const response = await fetch('/api/transcribe', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },

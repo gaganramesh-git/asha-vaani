@@ -22,7 +22,7 @@ try {
     try {
       const page = await (await fetch('http://localhost:3000/')).text();
       const config = await (await fetch('http://localhost:3000/api/config')).json();
-      ok = /<h1[^>]*>ASHA Vaani<\/h1>/.test(page) && config.wispr === false;
+      ok = /<h1[^>]*>(ASHA Vaani|आशा वाणी)<\/h1>/.test(page) && config.wispr === false;
     } catch { /* not listening yet */ }
   }
 } finally {

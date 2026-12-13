@@ -49,6 +49,8 @@ const HELPERS = `
     [...document.querySelectorAll('header *, button, a, #ask, #tabs')].some(n => n.offsetParent && n.getBoundingClientRect().right > screen + 1); };
 `;
 
+// A server left over from a stopped run would be tested instead of this folder.
+for (const url of [APP, `http://127.0.0.1:${DEBUG}/json/version`]) if (await fetch(url).catch(() => null)) { console.log(`FAIL an earlier test run is still using ${url}: stop it first`); process.exit(1); }
 const server = spawn(process.execPath, ['server.js'], { env: { ...process.env, PORT: String(PORT), WISPR_API_KEY: '' }, stdio: 'ignore' });
 const profile = mkdtempSync(join(tmpdir(), 'asha-smoke-'));
 const chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${DEBUG}`, `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check',
@@ -89,7 +91,7 @@ try {
   // In Kannada, the visit page shows no English interface words (names, BP, ANM, WhatsApp and SMS are the same in every language).
   const knPage = await a.evaluate(`${HELPERS} await reset(); await lang('kn'); $('record').open = true;
     await say('ಪೂಜಾ ಬಿಪಿ 120 ಬೈ 80'); $('cancel-visit').click(); await w(100);
-    const text = [$('stage').innerText, $('record').innerText, document.querySelector('header').innerText].join(' ');
+    const text = [$('stage').innerText, $('record').innerText, document.querySelector('header .tools').innerText].join(' ');
     $('cancel-visit').click(); await w(800); await reset(); return text;`);
   const english = knPage.match(/\b(Press|Cancel|visit|Visit|Patient|confirmed|confirm|Weight|Next|Really|again|known|saved|Other|Speak|Listening|Answers|months|Ward)\b/g);
   check('G7 the Kannada visit page has no English interface words', !english, (english ?? []).join(', '));
@@ -185,12 +187,101 @@ try {
   check('G7 every page label has Kannada text', copy.missing.length === 0, copy.missing.join(' | '));
   check('G7 How to use mentions overdue visits, ANM referral, claim sheet and Kannada',
     /overdue|late/i.test(copy.pages.en) && /WhatsApp/.test(copy.pages.en) && /claim/i.test(copy.pages.en) && /Kannada|ಕನ್ನಡ/.test(copy.pages.en) &&
-    /WhatsApp/.test(copy.pages.hi) && /WhatsApp/.test(copy.pages.kn) && /[\u0C80-\u0CFF]/.test(copy.pages.kn), JSON.stringify(copy.pages).slice(0, 300));
+    /व्हाट्सऐप/.test(copy.pages.hi) && /ವಾಟ್ಸಾಪ್/.test(copy.pages.kn) && /[\u0C80-\u0CFF]/.test(copy.pages.kn), JSON.stringify(copy.pages).slice(0, 300));
 
-  const errors = [a, b].flatMap(p => p.events).filter(e => e.method === 'Runtime.exceptionThrown' ||
+  const logo = await a.evaluate(`${HELPERS} const r = []; for (const l of ['hi', 'en', 'kn']) { await lang(l); const n = document.querySelector('.label'); r.push([n.innerText.replace(/\\s+/g, ' ').trim(), n.offsetWidth, ...['h1', 'p'].map(t => getComputedStyle(n.querySelector(t)).fontFamily)].join('|')); } return r;`);
+  check('G7 the logo has the same English text, typeface and size in every language', logo[0].startsWith('ASHA Vaani Home visit register|') && logo.every(t => t === logo[0]), JSON.stringify(logo));
+
+  // Nothing on screen, read aloud, spoken or sent may be in the wrong script, in any language, whatever was said before.
+  // Only the three language buttons keep their own script, so that a person can find their language; the logo is always English.
+  const SCAN = `
+    const seen = new Map(); const spoken = [];
+    speechSynthesis.getVoices = () => ['hi-IN','en-IN','kn-IN'].map(lang => ({ lang })); speechSynthesis.speak = u => { spoken.push(u.text); };
+    Object.defineProperty(SpeechSynthesisUtterance.prototype, 'voice', { set() {}, get() {}, configurable: true });
+    const BAD = { hi: /[A-Za-z\\u0C80-\\u0CFF]+/g, kn: /[A-Za-z\\u0900-\\u0963\\u0966-\\u097F]+/g, en: /[\\u0900-\\u0963\\u0966-\\u097F\\u0C80-\\u0CFF]+/g };
+    const note = (l, where, text) => { for (const m of (text ?? '').match(BAD[l]) ?? []) { const k = m + ' @' + where; if (!seen.has(k)) seen.set(k, text.trim().replace(/\\s+/g,' ').slice(0, 90)); } };
+    const scan = (l, step) => {
+      document.querySelectorAll('details').forEach(d => { d.open = true; });
+      for (const page of ['howto', 'register']) { document.querySelector('[data-tab="' + page + '"]').click();
+        const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n;
+        while ((n = walk.nextNode())) { const e = n.parentElement; if (!n.data.trim() || e.closest('script,style,.lang,.label')) continue; if (e.checkVisibility && !e.checkVisibility()) continue;
+          note(l, (e.closest('[id]')?.id ?? '') + '/' + e.tagName + (e.className && typeof e.className === 'string' ? '.' + e.className : '') , n.data); }
+        for (const e of document.querySelectorAll('[aria-label],[title],[placeholder],[alt]')) if (!e.closest('.lang') && e.checkVisibility()) for (const at of ['aria-label','title','placeholder','alt']) note(l, '[' + at + ']' + (e.id || e.tagName), e.getAttribute(at)); 
+        for (const e of document.querySelectorAll('a.wa,a.sms')) note(l, 'MESSAGE', decodeURIComponent(e.href.split('=').pop())); }
+      note(l, 'document.title', document.title);
+      for (const li of document.querySelectorAll('#log li')) note(l, 'CSS', getComputedStyle(li, '::before').content.replace(/^none$|^normal$/, '')); note(l, 'CSS', getComputedStyle($('log'), '::before').content.replace(/^none$|^normal$/, ''));
+      if (/undefined|\\[object|null/.test(document.body.innerText)) seen.set('undefined @' + step, '');
+      for (const t of spoken.splice(0)) note(l, 'SPOKEN', t);
+    };`;
+  const flows = [
+    ['Pooja BP 150 by 95 gave iron next visit 20 December', 'yes', 'yes'], ['Sunita BP 120 by 80', 'ward 3', 'no', 'Upar 140', 'yes'], ['Lakshmi Bai BP 160 by 110 ward 2', 'yes', 'ward 2', 'yes', 'yes', 'yes'],
+    ['Geeta ka baby ka vajan 2.1 kilo', 'yes','yes'], ['Rekha ka baby ko tez bukhar, doodh nahi pee raha, vajan 2.9', 'yes'], ['Rekha BP 150 by 100', 'yes', 'yes'], ['Pooja hb 6.2 and bleeding, severe headache, blurred vision, swelling of face', 'yes','yes','yes'],
+    ['meena ne dawai li', 'yes', 'yes'], ['Kamla ko teeka lagaya', 'yes', 'yes'], ['Pooja BP 120 by 80 no wait 140 by 90', '140 by 90', 'yes'], ['Pooja BP 95 by 150', '150 by 95', 'yes'], ['help'], ['who is high risk'], ['who is overdue'], ['whose homes tomorrow'], ['how many visits this month'],
+    ['show my monthly report'], ['I referred Pooja'], ['the ANM saw Pooja'], ['what was poojas last bp'], ['Puja Yadev BP 120 by 80','yes'], ['weather is nice'], ['cancel'], ['Pooja'], ['Pooja BP 400 by 80','cancel'], ['Pooja weight 2.8'], ['it was Meena not Pooja'], ['Pooja BP 120 by 80', 'it was Meena not Pooja', 'cancel'], ['Pooja BP 150 by 95','who is high risk','Meena BP 120 by 80'], ['Pooja pregnant 5 months','skip','yes','yes'], ['Fathima ward 4 BP 120 by 80 gave paracetamol and folic acid','yes','yes','5','yes','yes'], ['Pooja coughing blood, fits, unconscious, cannot breathe, water broke, baby moves less, cold, weak, yellow, dizzy, vomiting, cough, swelling','yes','yes'], ['Pooja hb 12','maybe','pata nahi','yes'], ['Pooja BP 120','80','yes'],
+  ];
+  const c = await openPage(); // in front, so the browser does not slow its timers
+  const quick = `const tell = async t => { $('typed').value = t; $('type-form').requestSubmit(); await w(15); };`;
+  for (const l of ['hi', 'kn', 'en']) {
+    const wrong = await c.evaluate(`${HELPERS} ${SCAN} ${quick} await reset(); await lang('${l}'); scan('${l}', 'idle');
+      for (const f of ${JSON.stringify(flows)}) for (const t of f) { await tell(t); scan('${l}', t); }
+      for (const b of document.querySelectorAll('#shortcuts button, .samples button')) { b.click(); await w(15); scan('${l}', 'button'); }
+      await reset(); return [...seen].map(([k, v]) => k + ' <<' + v + '>>');`);
+    check('G7 no wrong-script text anywhere: ' + l, wrong.length === 0, wrong.slice(0, 40).join('\n          '));
+  }
+  // A visit begun in one language and continued in another: the open question, the patient and the conversation all change.
+  const switched = await c.evaluate(`${HELPERS} ${SCAN} ${quick} await reset(); await lang('hi'); await tell('पूजा का बीपी 150 बाय 95 था'); spoken.length = 0; await lang('kn'); scan('kn', 'switch'); await tell('ಲಕ್ಷ್ಮಿ ಬಿಪಿ 120 ಬೈ 80');
+    spoken.length = 0; await lang('en'); scan('en', 'switch'); spoken.length = 0; await lang('hi'); scan('hi', 'switch'); await tell('cancel'); spoken.length = 0; await lang('kn'); await tell('ಲಕ್ಷ್ಮಿ ಬಿಪಿ 120 ಬೈ 80'); scan('kn', 'new'); spoken.length = 0; await lang('hi'); scan('hi', 'new'); await lang('en'); scan('en', 'new');
+    await reset(); return [...seen].map(([k, v]) => k + ' <<' + v + '>>');`);
+  check('G7 no wrong-script text after switching language mid-visit', switched.length === 0, switched.join('\n          '));
+
+  const messages = await c.evaluate(`${HELPERS} ${SCAN} const out = []; navigator.mediaDevices.getUserMedia = undefined;
+    for (const l of ['hi', 'kn', 'en']) { await reset(); spoken.length = 0; await lang(l); $('mic').click(); await w(30); scan(l, 'mic'); $('mic').click(); await w(400); scan(l, 'mic stopped');
+      const set = Storage.prototype.setItem; Storage.prototype.setItem = () => { throw new Error('full'); }; $('typed').value = 'Pooja BP 150 by 95'; $('type-form').requestSubmit(); await w(30); $('cancel-visit').click(); scan(l, 'full'); Storage.prototype.setItem = set; }
+    return [...seen].map(([k, v]) => k + ' <<' + v + '>>');`);
+  check('G7 no wrong-script text in mic, storage and cancel messages', messages.length === 0, messages.join('\n          '));
+
+  // The mic stays on until she turns it off. A pretend recogniser, voice and screen lock stand in for the real ones.
+  const d = await openPage();
+  await d.send('Page.addScriptToEvaluateOnNewDocument', { source: `
+    globalThis.ears = { on: null, starts: 0 }; globalThis.awake = false; globalThis.voices = [];
+    globalThis.webkitSpeechRecognition = globalThis.SpeechRecognition = class {
+      start() { ears.on = this; ears.starts++; }
+      end(error) { if (ears.on !== this) return; ears.on = null; setTimeout(() => { if (error) this.onerror({ error }); this.onend(); }, 5); }
+      stop() { this.end(); } abort() { this.end('aborted'); }
+      say(text) { this.onresult({ results: [Object.assign([{ transcript: text, confidence: 0.9 }], { isFinal: true })] }); this.stop(); } };
+    speechSynthesis.getVoices = () => ['hi-IN','en-IN','kn-IN'].map(lang => ({ lang }));
+    speechSynthesis.speak = u => { voices.push(u); if (!globalThis.slow) setTimeout(() => u.onend(), 5); }; speechSynthesis.cancel = () => {};
+    Object.defineProperty(SpeechSynthesisUtterance.prototype, 'voice', { set() {}, get() {}, configurable: true });
+    Object.defineProperty(navigator, 'wakeLock', { value: { request: async () => { awake = true; return { released: false, release() { this.released = true; awake = false; } }; } } });` });
+  await d.send('Page.navigate', { url: APP }); await wait(1200);
+  const mic = await d.evaluate(`${HELPERS} const out = {}; const real = Date.now;
+    const on = async () => { await reset(); slow = false; $('mic').click(); await w(60); }; const hear = async t => { ears.on?.say(t); await w(80); };
+    const lit = () => $('mic').classList.contains('on');
+    await lang('en'); await reset(); await say('Pooja BP 120 by 80'); out['typing alone never turns it on'] = !ears.on;
+    await on(); out['one press turns it on'] = Boolean(ears.on) && lit();
+    await hear('Pooja BP 120 by 80'); await hear('yes'); await hear('no'); out['still on after a visit is saved'] = Boolean(ears.on) && lit();
+    await on(); ears.on?.end('no-speech'); await w(60); out['shown as on between turns'] = lit(); await w(500); out['still on after a long silence'] = Boolean(ears.on);
+    ears.on?.end('network'); await w(1200); out['still on after a short network error'] = Boolean(ears.on);
+    ears.on?.end('aborted'); await w(1500); out['still on after the phone cuts it'] = Boolean(ears.on);
+    await on(); for (const t of ['uh', 'hmm uh', 'uh', 'uh hmm']) await hear(t); out['those words were unclear'] = /clear/i.test($('ask').innerText); out['still on after unclear words'] = Boolean(ears.on);
+    await on(); await hear('Pooja BP 120 by 80'); $('quick').querySelector("button")?.click(); await w(100); out['still on after tapping an answer'] = Boolean(ears.on);
+    await lang('hi'); await w(500); out['still on after changing language, in the new one'] = ears.on?.lang === 'hi-IN'; await lang('en');
+    await on(); out['screen kept awake while on'] = awake; $('mic').click(); await w(600); out['a press with nothing said turns it off'] = !ears.on && !lit() && !awake;
+    await on(); Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); await w(700); out['off while the page is out of sight'] = !ears.on;
+    Object.defineProperty(document, 'hidden', { value: false, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); await w(400); out['on again when she comes back'] = Boolean(ears.on);
+    await on(); ears.on?.onerror({ error: 'not-allowed' }); ears.on?.end(); await w(600); out['a blocked mic stops and says why'] = !ears.on && !lit() && /permission/i.test($('ask').innerText);
+    await on(); for (let i = 0; i < 12 && ears.on; i++) { ears.on?.end('network'); await w(2700); } out['a lasting network failure stops and says so'] = !ears.on && !lit();
+    await on(); Date.now = () => real() + 130000; ears.on?.end('no-speech'); await w(600); out['off after two minutes with nothing understood'] = !ears.on && !lit() && !awake; Date.now = real;
+    await on(); slow = true; await hear('Pooja BP 120 by 80'); const first = voices.at(-1); $('quick').querySelector("button")?.click(); await w(60); first?.onend(); await w(100); out['never listens to its own voice'] = !ears.on;
+    $('mic').click(); await w(60); out['a press while it speaks: she can talk at once'] = Boolean(ears.on);
+    $('reset').click(); await w(500); out['off after start again'] = !ears.on;
+    return out;`);
+  for (const [name, ok] of Object.entries(mic)) check(`G7 mic: ${name}`, ok);
+
+  const errors = [a, b, c, d].flatMap(p => p.events).filter(e => e.method === 'Runtime.exceptionThrown' ||
     (e.method === 'Log.entryAdded' && e.params.entry.level === 'error' && !/api\/config|favicon|fonts\.g/.test(e.params.entry.url ?? e.params.entry.text)));
   check('G7 no page errors in the console', errors.length === 0, JSON.stringify(errors.map(e => e.params?.exceptionDetails?.exception?.description ?? e.params?.entry?.text)).slice(0, 400));
-  a.ws.close(); b.ws.close();
+  a.ws.close(); b.ws.close(); c.ws.close(); d.ws.close();
 } catch (e) {
   check('G7 smoke run finished', false, e.message);
 } finally {
